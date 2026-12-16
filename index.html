@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zhixin Chen</title>
+<meta name="description" content="Zhixin Chen. AI agents, optimization, and decisions under uncertain information. MIT Center for Transportation & Logistics.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Night look shared with Moona and the Warehouse Network Lab. Tokens match the Figma file
+   "Zhixin Chen — personal homepage" (Night collection). */
+:root {
+  --bg: #07060c;
+  --fg: #ece8f4;
+  --fg-2: rgba(236, 232, 244, 0.64);
+  --fg-3: rgba(236, 232, 244, 0.42);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.2);
+  --glass: rgba(255, 255, 255, 0.035);
+  --dock: rgba(13, 11, 22, 0.74);
+  --orange: #f2561d;
+  --orange-2: #f6a27f;
+  --gold: #c9a96e;
+  --gold-2: #e6d3a8;
+  --lilac: #c8bfdc;
+  --good: #b9e4c9;
+  --serif: "Instrument Serif", Georgia, serif;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --pad: max(24px, calc((100vw - 1120px) / 2));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.mono { font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.serif { font-family: var(--serif); font-weight: 400; }
+em { font-style: italic; color: var(--lilac); }
+:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+
+/* ---------- nav ---------- */
+.nav { position: fixed; inset: 0 0 auto 0; height: 64px; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 var(--pad); background: var(--dock); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+.mark { display: inline-flex; align-items: center; }
+.mark i:nth-child(1) { width: 11px; height: 11px; border-radius: 2px; background: var(--orange); box-shadow: 0 0 10px rgba(242, 86, 29, 0.65); }
+.mark i:nth-child(2) { width: 12px; height: 1.5px; background: var(--gold); }
+.mark i:nth-child(3) { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-2); }
+.links { display: flex; gap: 28px; }
+.links a { font: 500 13px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-2); text-decoration: none; }
+.links a:hover { color: var(--fg); }
+@media (max-width: 860px) { .links { display: none; } }
+
+/* ---------- hero ---------- */
+.hero { position: relative; min-height: max(720px, 100svh); overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+  padding: 96px var(--pad) 40px;
+  background: radial-gradient(ellipse 70% 60% at 66% 52%, rgba(43, 35, 69, 0.75), rgba(7, 6, 12, 0) 70%), var(--bg); }
+#net { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.intro { position: relative; z-index: 2; max-width: 520px; pointer-events: none; }
+.intro a { pointer-events: auto; }
+.eyebrow { margin: 0 0 18px; font: 400 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-2); }
+h1 { margin: 0; font: 400 clamp(64px, 8.4vw, 112px)/0.96 var(--serif); letter-spacing: -0.015em; }
+.tagline { margin: 22px 0 0; font: 400 clamp(26px, 2.6vw, 36px)/1.18 var(--serif); letter-spacing: -0.005em; max-width: 500px; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
+.btn { display: inline-flex; align-items: center; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--line-2); font: 500 14px/1 var(--sans);
+  text-decoration: none; background: transparent; cursor: pointer; transition: background .2s, border-color .2s; }
+.btn:hover { border-color: var(--fg-2); }
+.btn.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn.primary:hover { background: #fff; }
+.map-space { display: none; }
+.readout { position: absolute; z-index: 3; right: var(--pad); bottom: 36px; width: 360px; padding: 16px 18px 14px; border-radius: 16px;
+  background: var(--dock); border: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.ro-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ro-top .mono { white-space: nowrap; }
+.ro-main { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+.ro-val { font: 400 40px/1 var(--serif); }
+.ro-k { color: var(--fg-2); font-size: 14px; }
+.ro-note { margin-top: 6px; font-size: 13px; color: var(--fg-2); min-height: 20px; }
+.ro-note.good { color: var(--good); }
+.ro-msg { margin-top: 4px; min-height: 2.9em; font-size: 13px; line-height: 1.45; color: var(--gold-2); }
+.ro-hint { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; color: var(--fg-3); }
+.ro-hint a { color: var(--fg-2); }
+.chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; font: 500 12.5px/1 var(--sans); cursor: pointer; white-space: nowrap; }
+.chip:hover { border-color: var(--fg-2); }
+.chip[disabled] { opacity: 0.45; cursor: default; }
+.demo-tag { display: none; margin-left: 6px; padding: 2px 6px; border: 1px solid var(--gold); border-radius: 4px; font: 500 10px/1.2 var(--mono); letter-spacing: 0.08em; color: var(--gold-2); vertical-align: 2px; }
+.readout.demo .demo-tag { display: inline-block; }
+.tip { position: absolute; z-index: 4; pointer-events: none; max-width: 260px; padding: 9px 12px; border-radius: 10px; background: rgba(13, 11, 22, 0.94);
+  border: 1px solid var(--line-2); font-size: 13px; line-height: 1.45; color: var(--fg-2); transform: translate(14px, 14px); }
+.tip b { display: block; color: var(--fg); font-weight: 600; }
+@media (max-width: 899px) {
+  .hero { justify-content: flex-start; padding-top: 120px; }
+  .map-space { display: block; position: relative; height: min(70vw, 440px); margin-top: 28px; }
+  .readout { position: relative; right: auto; bottom: auto; width: auto; margin-top: 8px; }
+  .readout .chip { padding: 6px 10px; font-size: 12px; }
+  .btn { padding: 11px 18px; }
+}
+
+/* ---------- sections ---------- */
+section { padding: 112px var(--pad); border-top: 1px solid var(--line); }
+.sh { display: flex; align-items: center; gap: 18px; margin: 0 0 32px; font: 400 52px/1.05 var(--serif); letter-spacing: -0.01em; }
+.lead { max-width: 760px; margin: 0 0 36px; font-size: 18px; color: var(--fg-2); }
+.areas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.area { padding: 28px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); }
+.area .n { font: 400 12px/1.4 var(--mono); letter-spacing: 0.08em; color: var(--gold-2); }
+.area h3 { margin: 14px 0 10px; font: 400 30px/1.12 var(--serif); letter-spacing: -0.005em; }
+.area p { margin: 0; font-size: 14.5px; color: var(--fg-2); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; align-items: start; }
+.card { border-top: 2px solid var(--acc); padding-top: 22px; }
+.card h3 { margin: 0; font: 400 30px/1.12 var(--serif); }
+.card .sub { margin: 8px 0 12px; font-size: 14px; color: var(--fg-3); }
+.card p { margin: 0; color: var(--fg-2); }
+.more { margin-top: 18px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--orange-2); }
+.more:hover { color: var(--fg); }
+.details { margin-top: 40px; padding: 36px 40px; border-radius: 6px; background: var(--glass); border-left: 3px solid var(--acc); }
+.details h4 { margin: 0 0 18px; font: 400 30px/1.15 var(--serif); }
+.explain { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.seg { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; font: 500 13px/1 var(--sans); cursor: pointer; }
+.seg[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+.tags span { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--fg-2); }
+.details .mono { margin: 22px 0 8px; }
+.details p, .details li { max-width: 800px; color: var(--fg-2); }
+.details ul { margin: 0; padding-left: 20px; }
+.details li { margin: 6px 0; }
+[data-mode="plain"] .tech, [data-mode="tech"] .plain { display: none; }
+.tryit { margin-top: 32px; padding: 28px; border-radius: 12px; background: var(--dock); border: 1px solid var(--line); }
+.ti-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.ti-head h5 { margin: 0; font: 400 30px/1 var(--serif); }
+.ti-row { display: grid; grid-template-columns: 1.3fr 1fr; gap: 32px; margin-top: 22px; align-items: start; }
+#curve { width: 100%; height: auto; display: block; }
+.dial { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.dial input { flex: 1; accent-color: var(--orange); }
+.dial b { font: 600 19px/1 var(--sans); min-width: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.kpi { padding: 14px 14px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
+.kpi .mono { margin: 0 0 8px; font-size: 11px; }
+.kpi div { font: 400 30px/1 var(--serif); }
+.sites { margin-top: 14px; font-size: 14px; color: var(--fg-2); }
+.assume { margin: 22px 0 0; font: 400 11.5px/1.6 var(--mono); color: var(--fg-3); }
+.list { border-top: 0; }
+.group { padding: 28px 0 14px; border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 120px 1fr; gap: 40px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.row .d { font: 400 12px/1.9 var(--mono); letter-spacing: 0.08em; color: var(--fg-3); }
+.row .t { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; }
+.row h3 { margin: 0; font: 600 19px/1.35 var(--sans); letter-spacing: -0.005em; }
+.row p { margin: 8px 0 0; font-size: 14px; color: var(--fg-3); }
+.row .org { margin-top: 6px; }
+.row .org a { color: var(--fg-2); }
+.row ul { margin: 12px 0 0; padding-left: 18px; max-width: 820px; font-size: 15px; line-height: 1.55; color: var(--fg-2); }
+.row li { margin: 6px 0; }
+.row li::marker { color: var(--gold); }
+.interests { display: flex; flex-wrap: wrap; gap: 8px; margin: -12px 0 40px; }
+.interests span { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13.5px; color: var(--lilac); }
+.badge { flex: none; padding: 4px 8px; border: 1px solid currentColor; border-radius: 4px; font: 500 11px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.badge.acc { color: var(--good); } .badge.prep { color: var(--lilac); } .badge.up { color: var(--gold-2); }
+.ph { color: var(--fg-3); font-style: normal; border-bottom: 1px dashed var(--fg-3); }
+#contact { padding-top: 128px; padding-bottom: 48px; }
+.big { margin: 0; font: 400 clamp(64px, 8.4vw, 104px)/1 var(--serif); }
+.foot { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--line); font: 500 11px/1.6 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+@media (max-width: 899px) {
+  section { padding: 80px var(--pad); }
+  .sh { font-size: 40px; }
+  .areas, .cards, .ti-row { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 1fr; gap: 8px; }
+  .details { padding: 26px 20px; }
+}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Primary">
+  <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Zhixin Chen</a>
+  <div class="links"><a href="#research">Research</a><a href="#projects">Projects</a><a href="#experience">Experience</a><a href="#contact">Contact</a></div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="net" tabindex="0" role="img" aria-label="A night map of the United States: 20 cities served by the cheapest network of warehouses. Click a dashed site to open a warehouse and an open one to close it; keys 1 to 8 do the same."></canvas>
+  <div class="intro" id="intro">
+    <p class="eyebrow">MIT Center for Transportation &amp; Logistics</p>
+    <h1>Zhixin Chen</h1>
+    <p class="tagline">AI agents, optimization, and decisions under <em>uncertain</em> information.</p>
+    <div class="btns">
+      <a class="btn primary" href="mailto:zhixin@mit.edu">Email</a>
+      <a class="btn" href="https://github.com/KimChen001">GitHub</a>
+      <a class="btn" href="https://www.linkedin.com/in/zhixin-kim-chen-b0071011b/">LinkedIn</a>
+    </div>
+  </div>
+  <div class="map-space" id="mapSpace" aria-hidden="true"></div>
+  <div class="readout" id="readout" aria-live="polite">
+    <div class="ro-top"><span class="mono">Weekly cost <span class="demo-tag">Demo</span></span><button class="chip" id="cheapest" type="button">Show the cheapest</button></div>
+    <div class="ro-main"><span class="ro-val" id="roVal">—</span><span class="ro-k" id="roK"></span></div>
+    <div class="ro-note" id="roNote"></div>
+    <div class="ro-msg" id="roMsg">Rent $250k per warehouse a week; freight by the mile. Each city uses its nearest open warehouse.</div>
+    <p class="ro-hint" id="roHint">Click a dashed site to open a warehouse, and an open one to close it. <a href="#projects" data-open="lab">How it works</a></p>
+  </div>
+  <div class="tip" id="tip" hidden></div>
+</header>
+
+<main>
+<section id="research">
+  <h2 class="sh"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Research</h2>
+  <p class="lead">Three questions guide my work, joined by one method: decision models that put a price on information, tested on public data.</p>
+  <div class="interests" aria-label="Research interests"><span>Operations research</span><span>Agentic AI</span><span>Value of information</span><span>Stochastic optimization</span><span>Transportation and logistics</span></div>
+  <div class="areas">
+    <article class="area"><div class="n">01</div><h3>Information in operations decisions</h3><p>Supplier updates, delay notices and ETAs can be wrong. What does misreading them cost, and which facts are worth checking before re-planning?</p></article>
+    <article class="area"><div class="n">02</div><h3>Freight networks</h3><p>Where warehouses should sit, and how a delay on one link spreads through a freight network.</p></article>
+    <article class="area"><div class="n">03</div><h3>Optimization with language agents</h3><p>Solvers decide; language models read records, ask questions and explain. Checks keep every number traceable.</p></article>
+  </div>
+</section>
+
+<section id="projects">
+  <h2 class="sh"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Projects</h2>
+  <p class="lead" style="font-size:16px">Each project opens into a short explanation and something to try.</p>
+  <div class="cards">
+    <article class="card" style="--acc: var(--orange)"><h3>Warehouse Network Lab</h3><p class="sub">Interactive teaching lab · three.js</p>
+      <p>How many warehouses, and where? Open sites on a night map of the US and watch an exact search over all 255 networks find the cheapest one under a delivery promise.</p>
+      <button class="more" type="button" data-panel="lab" aria-expanded="false" aria-controls="p-lab">Details and demo +</button></article>
+    <article class="card" style="--acc: var(--gold)"><h3>FlowChain</h3><p class="sub">Full-stack supply chain system for purchasing and inventory</p>
+      <p>An agent that proposes a step, waits for confirmation, then acts on real records. Evaluated on public retail data (UCI Online Retail, M5).</p>
+      <button class="more" type="button" data-panel="fc" aria-expanded="false" aria-controls="p-fc">Details +</button></article>
+    <article class="card" style="--acc: var(--lilac)"><h3>Moona</h3><p class="sub">Generative conversational AI for personal reflection</p>
+      <p>A tarot and astrology app with AI conversation in 11 languages, designed, built and shipped solo.</p>
+      <button class="more" type="button" data-panel="mo" aria-expanded="false" aria-controls="p-mo">Details +</button></article>
+  </div>
+
+  <div class="details" id="p-lab" style="--acc: var(--orange)" data-mode="plain" hidden>
+    <h4>Warehouse Network Lab: how many warehouses, and where?</h4>
+    <div class="explain"><span class="mono">Explain it:</span><button class="seg" type="button" data-mode="plain" aria-pressed="true">Plainly</button><button class="seg" type="button" data-mode="tech" aria-pressed="false">Technically</button></div>
+    <div class="tags"><span>Facility location</span><span>Exact search · 255 networks</span><span>Hard constraint</span><span>three.js</span></div>
+    <p class="mono">The problem</p>
+    <p class="plain">A company ships to the 20 largest US metro areas from up to eight candidate warehouses. Every open warehouse pays rent each week; every city is served by the nearest open one and pays freight by the mile. Open too few and trucks drive too far. Open too many and rent eats the savings.</p>
+    <p class="tech">Uncapacitated facility location: binary x<sub>j</sub> opens site j at a fixed weekly cost; each metro i is assigned to its nearest open site; minimise Σ fixed·x<sub>j</sub> + Σ rate·miles<sub>ij</sub>·loads<sub>i</sub>. With a delivery promise, every assignment must satisfy miles<sub>ij</sub> ≤ 500·days. Eight sites give 2<sup>8</sup> − 1 = 255 networks, all enumerated exactly.</p>
+    <p class="mono">What the lab shows</p>
+    <ul id="labFindings"></ul>
+    <div class="tryit">
+      <div class="ti-head"><h5>Try it</h5><span class="mono">Drag the dial · the map at the top follows</span></div>
+      <div class="ti-row">
+        <svg id="curve" viewBox="0 0 560 230" role="img" aria-label="Weekly cost of the cheapest network for 1 to 8 warehouses"></svg>
+        <div>
+          <label class="dial"><span class="mono" style="margin:0">Warehouses</span><input id="dial" type="range" min="1" max="8" step="1" value="3"><b id="dialK">3</b></label>
+          <div class="kpis"><div class="kpi"><p class="mono">Weekly cost</p><div id="kTot">—</div></div><div class="kpi"><p class="mono">Rent</p><div id="kRent">—</div></div><div class="kpi"><p class="mono">Freight</p><div id="kFr">—</div></div></div>
+          <p class="sites" id="kSites"></p>
+        </div>
+      </div>
+      <p class="assume">Teaching assumptions, not company data. Demand: 2020 Census population of the 20 largest metro areas, one truckload a week per 100,000 people. Freight: $2.27 per truck-mile (ATRI 2024). Distance: straight-line miles on an Albers map × 1.2 road circuity. Rent: $250k per open warehouse per week. Promise: 500 road miles per day. Left out: capacity, inventory, inbound freight.</p>
+    </div>
+  </div>
+
+  <div class="details" id="p-fc" style="--acc: var(--gold)" data-mode="plain" hidden>
+    <h4>FlowChain: an agent that proposes, then waits for a yes</h4>
+    <div class="explain"><span class="mono">Explain it:</span><button class="seg" type="button" data-mode="plain" aria-pressed="true">Plainly</button><button class="seg" type="button" data-mode="tech" aria-pressed="false">Technically</button></div>
+    <div class="tags"><span>Purchasing</span><span>Inventory</span><span>Language agents</span><span>Mixed-integer programming</span></div>
+    <p class="plain">A purchasing and inventory system with an assistant built in. The assistant reads the records, drafts the next step, such as a purchase request or a supplier follow-up, and shows it as a card. Nothing changes until a person confirms it.</p>
+    <p class="tech">One agent loop with read tools over the records and confirm cards for every write. Replenishment quantities come from a sample-average mixed-integer program solved exactly; the language model explains them and never makes up the numbers. Regression runs use public retail data (UCI Online Retail, M5).</p>
+    <p class="mono">Links</p>
+    <p><a href="https://github.com/KimChen001/flowchain-showcase">Showcase on GitHub ↗</a></p>
+  </div>
+
+  <div class="details" id="p-mo" style="--acc: var(--lilac)" data-mode="plain" hidden>
+    <h4>Moona: a conversation that starts from a reading</h4>
+    <div class="explain"><span class="mono">Explain it:</span><button class="seg" type="button" data-mode="plain" aria-pressed="true">Plainly</button><button class="seg" type="button" data-mode="tech" aria-pressed="false">Technically</button></div>
+    <div class="tags"><span>Conversational AI</span><span>Evaluation</span><span>Fine-tuning</span><span>11 languages</span></div>
+    <p class="plain">A tarot and astrology reading becomes the opening of a conversation for personal reflection, in 11 languages. Built and shipped solo, with frequent releases shaped by feedback from beta users.</p>
+    <p class="tech">Replies evaluated on 870 WildChat sessions in nine languages with a rubric and LLM judges. Fine-tuned Qwen3-8B with LoRA.</p>
+    <p class="mono">Links</p>
+    <p><a href="https://moona.fun">moona.fun ↗</a></p>
+  </div>
+</section>
+
+<section id="experience">
+  <h2 class="sh"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Experience</h2>
+  <div class="list">
+    <div class="group mono">Research</div>
+    <div class="row"><div class="d">2026</div><div>
+      <div class="t"><h3>Ask, Check, or Order? A Value-of-Information Benchmark for Language Agents</h3><span class="badge prep">Working paper</span></div>
+      <p class="org">With C. Wang</p>
+      <ul>
+        <li>Values every question and record check exactly with a Bayes-optimal policy, in air-cargo re-planning after flight delays and in inventory replenishment.</li>
+        <li>Splits five models’ gap to that policy into missing information and poor use of information: mostly missing information in replenishment, poor use in air cargo.</li>
+      </ul>
+    </div></div>
+    <div class="row"><div class="d">Oct 2026 –<br>present</div><div>
+      <div class="t"><h3>SERC Scholar, MIT Schwarzman College of Computing</h3></div>
+      <p class="org">Social and Ethical Responsibilities of Computing: Game Theory, Economics, and AI research project · Mentor: Dr. Ce Li</p>
+      <ul>
+        <li>Literature synthesis and seminar presentations on information design and Bayesian persuasion with LLMs, AI delegation, and metric design for evaluated agents.</li>
+      </ul>
+    </div></div>
+    <div class="row"><div class="d">Sep 2026 –<br>present</div><div>
+      <div class="t"><h3>MIT SCM Capstone, proposed by Intel</h3></div>
+      <p class="org">Before the Bottleneck: predicting strategic supply constraints and optimizing capacity reservation · Advisor: Dr. Jaime Macias Aguayo</p>
+      <ul>
+        <li>Formulate a two-stage stochastic program that decides when, how much and through which mechanism to secure scarce upstream capacity, minimizing expected cost plus CVaR.</li>
+        <li>Forecast how likely and severe a constraint is two to four years ahead, starting from public data.</li>
+      </ul>
+    </div></div>
+    <div class="row"><div class="d">May 2026 –<br>present</div><div>
+      <div class="t"><h3>FlowChain: an LLM agent for inventory replenishment and procurement</h3></div>
+      <p class="org">Independent project · <a href="#projects" data-open="fc">details above</a></p>
+      <ul>
+        <li>Built an LLM replenishment agent on a sample-average MILP with budget and minimum-order limits; a person confirms each order.</li>
+        <li>Abstract accepted at the POMS 2027 Annual Conference, Orlando, April 2027: <i>From AI Recommendations to Operational Decisions</i>. It splits an ordering agent’s regret into misreading the state and optimizing poorly.</li>
+      </ul>
+    </div></div>
+
+    <div class="group mono">Industry</div>
+    <div class="row"><div class="d">2021 – 2026</div><div>
+      <div class="t"><h3>Senior Business Consultant, BearingPoint</h3></div>
+      <p class="org">Shanghai and Hong Kong · procurement and supply chain projects across APAC</p>
+      <ul>
+        <li>Built cost and operational optimization models for sourcing and distribution decisions, with scenario and sensitivity analysis.</li>
+        <li>Led procurement projects on sourcing strategies and spend controls across nine APAC markets, saving up to 12% a year on $15M+ annual spend.</li>
+        <li>Structured the knowledge base of a procurement LLM agent for APAC staff: 100+ local rules, with approval thresholds kept as structured data rather than left to retrieval.</li>
+        <li>Reconciled 20,000+ supplier records from four systems for an SAP S/4HANA migration, raising the validation pass rate from about 82% to 94%.</li>
+      </ul>
+    </div></div>
+
+  </div>
+</section>
+
+<section id="contact">
+  <p class="big">Get in <em>touch</em>.</p>
+  <p class="lead" style="margin-top:24px;max-width:620px">Happy to talk about freight networks, information in operations, and language agents for planning.</p>
+  <div class="btns" style="margin-top:0">
+    <a class="btn primary" href="mailto:zhixin@mit.edu">zhixin@mit.edu</a>
+    <a class="btn" href="https://github.com/KimChen001">GitHub</a>
+    <a class="btn" href="https://www.linkedin.com/in/zhixin-kim-chen-b0071011b/">LinkedIn</a>
+  </div>
+  <div class="foot"><span>© 2026 Zhixin Chen</span><span>Map: US Census state boundaries via us-atlas · Hosted on GitHub Pages</span></div>
+</section>
+</main>
+
+<script src="map-data.js"></script>
+<script>
+(() => {
+'use strict';
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- model (same as the Warehouse Network Lab)
+// Spherical Albers equal-area conic in miles (parallels 29.5N/45.5N, origin 23N 96W), the projection of map-data.js.
+const D2R = Math.PI / 180, RM = 3958.8;
+const AL = (() => { const p1 = 29.5 * D2R, p2 = 45.5 * D2R, p0 = 23 * D2R; const n = (Math.sin(p1) + Math.sin(p2)) / 2; const C = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1); return { n, C, rho0: (RM * Math.sqrt(C - 2 * n * Math.sin(p0))) / n }; })();
+function project(lat, lon) { const rho = (RM * Math.sqrt(AL.C - 2 * AL.n * Math.sin(lat * D2R))) / AL.n, th = AL.n * (lon + 96) * D2R; return [rho * Math.sin(th), AL.rho0 - rho * Math.cos(th)]; }
+// The 20 largest metro areas, 2020 Census population; one truckload a week per 100,000 people (assumption).
+const METROS = [
+  ['New York', 20081935, 40.7128, -74.0060], ['Los Angeles', 13200998, 34.0522, -118.2437], ['Chicago', 9449351, 41.8781, -87.6298],
+  ['Dallas–Fort Worth', 7637387, 32.7767, -96.7970], ['Houston', 7149642, 29.7604, -95.3698], ['Washington', 6278542, 38.9072, -77.0369],
+  ['Philadelphia', 6245051, 39.9526, -75.1652], ['Miami', 6138333, 25.7617, -80.1918], ['Atlanta', 6104803, 33.7490, -84.3880],
+  ['Boston', 4941632, 42.3601, -71.0589], ['Phoenix', 4845832, 33.4484, -112.0740], ['San Francisco', 4749008, 37.7749, -122.4194],
+  ['Riverside', 4599839, 33.9806, -117.3755], ['Detroit', 4392041, 42.3314, -83.0458], ['Seattle', 4018762, 47.6062, -122.3321],
+  ['Minneapolis', 3690261, 44.9778, -93.2650], ['San Diego', 3298634, 32.7157, -117.1611], ['Tampa', 3175275, 27.9506, -82.4572],
+  ['Denver', 2963821, 39.7392, -104.9903], ['Baltimore', 2844510, 39.2904, -76.6122],
+].map(([name, pop, lat, lon]) => { const [x, y] = project(lat, lon); return { name, pop, x, y, tl: pop / 1e5 }; });
+const SITES = [
+  ['Inland Empire', 'CA', 34.06, -117.65], ['Reno', 'NV', 39.53, -119.81], ['Dallas–Fort Worth', 'TX', 32.9, -97.04], ['Memphis', 'TN', 35.15, -90.05],
+  ['Effingham', 'IL', 39.12, -88.54], ['Atlanta', 'GA', 33.6, -84.4], ['Lehigh Valley', 'PA', 40.6, -75.49], ['Joliet', 'IL', 41.53, -88.08],
+].map(([name, st, lat, lon]) => { const [x, y] = project(lat, lon); return { name, st, x, y }; });
+const CIRC = 1.2, MPD = 500, RATE = 2.27, RENT = 250000, ALL = (1 << SITES.length) - 1;
+const DIST = METROS.map((m) => SITES.map((s) => Math.hypot(m.x - s.x, m.y - s.y) * CIRC));
+const popcount = (m) => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
+const has = (mask, j) => (mask & (1 << j)) !== 0;
+function evaluate(mask, days = 0) {
+  const k = popcount(mask), assign = [], per = SITES.map(() => ({ metros: 0, tl: 0 }));
+  let freight = 0, late = 0;
+  if (k) METROS.forEach((m, i) => {
+    let bj = -1, bd = Infinity;
+    for (let j = 0; j < SITES.length; j++) if (has(mask, j) && DIST[i][j] < bd) { bd = DIST[i][j]; bj = j; }
+    const fr = bd * RATE * m.tl; freight += fr; per[bj].metros++; per[bj].tl += m.tl;
+    if (days && bd > days * MPD + 1e-9) late++;
+    assign.push({ j: bj, miles: bd, freight: fr });
+  });
+  const rent = RENT * k; return { mask, k, rent, freight, total: rent + freight, assign, per, ok: k > 0 && late === 0 };
+}
+const better = (a, b) => !b || a.total < b.total - 0.5 || (Math.abs(a.total - b.total) <= 0.5 && a.k < b.k);
+function solve(days = 0) { let best = null; const byK = []; for (let mask = 1; mask <= ALL; mask++) { const e = evaluate(mask, days); if (!e.ok) continue; if (better(e, best)) best = e; if (better(e, byK[e.k])) byK[e.k] = e; } return { best, byK }; }
+const SOL = solve(), SOL2 = solve(2), BEST = SOL.best;
+const money = (v) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${Math.round(v / 1e3)}k`);
+const listNames = (mask) => { const a = SITES.filter((_, j) => has(mask, j)).map((s) => s.name); return a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`; };
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+
+// ---------------------------------------------------------------- hero canvas
+const hero = document.querySelector('.hero'), cv = $('net'), ctx = cv.getContext('2d'), intro = $('intro'), tip = $('tip'), readout = $('readout');
+const MAP = window.US_MAP, [BX0, BY0, BX1, BY1] = MAP.bbox;
+let W = 0, H = 0, dpr = 1, S = 1, OX = 0, OY = 0, stat = null;
+const sx = (x) => OX + (x - BX0) * S, sy = (y) => OY + (BY1 - y) * S;
+let mask = BEST.mask, cur = evaluate(mask);
+const routes = METROS.map(() => ({ j: -1, p: 1, t0: 0 }));
+const shocks = [];
+let hover = null, press = null, visible = true, autoOn = !REDUCED, autoTimer = 0, autoStep = 0, raf = 0, last = performance.now();
+
+function layout() {
+  const r = hero.getBoundingClientRect(); W = Math.round(r.width); H = Math.round(r.height);
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const bw = BX1 - BX0, bh = BY1 - BY0;
+  if (W >= 900) {
+    // Map to the right of the name, centred on it; the cost box sits just under the map.
+    readout.style.cssText = '';
+    const ir = intro.getBoundingClientRect(), roH = readout.offsetHeight, roW = readout.offsetWidth, GAP = 18, TOP = 84, BOT = H - 32;
+    const x0 = Math.max(ir.right - r.left + 40, W * 0.38), x1 = W - Math.max(28, (W - 1120) / 2 - 90);
+    S = Math.min((x1 - x0) / bw, (BOT - TOP - GAP - roH) / bh);
+    const mw = bw * S, mh = bh * S, mid = (ir.top + ir.bottom) / 2 - r.top;
+    OX = x0 + (x1 - x0 - mw) / 2; OY = Math.max(TOP, Math.min(mid - mh / 2, BOT - mh - GAP - roH));
+    readout.style.top = `${Math.round(OY + mh + GAP)}px`; readout.style.left = `${Math.round(Math.min(OX + mw, W - 24) - roW)}px`;
+    readout.style.right = 'auto'; readout.style.bottom = 'auto';
+  } else {
+    readout.style.cssText = '';
+    const mr = $('mapSpace').getBoundingClientRect(), x0 = mr.left - r.left, x1 = mr.right - r.left, y0 = mr.top - r.top, y1 = mr.bottom - r.top;
+    S = Math.min((x1 - x0) / bw, (y1 - y0) / bh); OX = x0 + (x1 - x0 - bw * S) / 2; OY = y0 + (y1 - y0 - bh * S) / 2;
+  }
+  buildStatic(); draw(performance.now());
+}
+
+function buildStatic() {
+  stat = document.createElement('canvas'); stat.width = cv.width; stat.height = cv.height;
+  const g = stat.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const land = new Path2D();
+  for (const ring of MAP.outline) { for (let k = 0; k < ring.length; k += 2) { const X = sx(ring[k]), Y = sy(ring[k + 1]); if (k) land.lineTo(X, Y); else land.moveTo(X, Y); } land.closePath(); }
+  g.save(); g.shadowColor = 'rgba(140, 120, 220, 0.22)'; g.shadowBlur = 48; g.fillStyle = '#121624'; g.fill(land); g.restore();
+  const grd = g.createLinearGradient(0, OY, 0, OY + (BY1 - BY0) * S); grd.addColorStop(0, '#171c2d'); grd.addColorStop(1, '#0f121d');
+  g.fillStyle = grd; g.fill(land);
+  g.strokeStyle = 'rgba(236, 232, 244, 0.07)'; g.lineWidth = 0.8; g.lineJoin = 'round';
+  for (const b of MAP.borders) { g.beginPath(); for (let k = 0; k < b.length; k += 2) { const X = sx(b[k]), Y = sy(b[k + 1]); if (k) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
+  g.strokeStyle = 'rgba(236, 232, 244, 0.18)'; g.lineWidth = 1; g.stroke(land);
+}
+
+const cityR = (m) => 1.6 + Math.sqrt(m.pop / 1e6) * 0.85;
+const sitePos = (j) => [sx(SITES[j].x), sy(SITES[j].y)];
+const cityPos = (i) => [sx(METROS[i].x), sy(METROS[i].y)];
+
+function syncRoutes(now, instant) {
+  cur.assign.forEach((a, i) => { const r = routes[i]; if (r.j !== a.j) { r.j = a.j; r.t0 = now; r.p = instant || REDUCED ? 1 : 0; } });
+  if (!cur.k) routes.forEach((r) => { r.j = -1; });
+}
+
+function draw(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (stat) ctx.drawImage(stat, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const t = now / 1000;
+  // routes: soft glow + core, drawn on from the warehouse
+  ctx.lineCap = 'round';
+  routes.forEach((r, i) => {
+    if (r.j < 0) return;
+    if (r.p < 1) r.p = Math.min(1, (now - r.t0) / 650);
+    const [ax, ay] = sitePos(r.j), [bx, by] = cityPos(i), e = 1 - (1 - r.p) ** 3, ex = ax + (bx - ax) * e, ey = ay + (by - ay) * e;
+    const hot = hover && ((hover.type === 'site' && hover.j === r.j) || (hover.type === 'city' && hover.i === i));
+    ctx.strokeStyle = `rgba(243, 215, 160, ${hot ? 0.22 : 0.1})`; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = `rgba(243, 215, 160, ${hot ? 1 : 0.78})`; ctx.lineWidth = 1 + Math.min(2, METROS[i].tl / 90); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+    // light pulses, more on busier routes
+    if (!REDUCED) {
+      const L = Math.hypot(bx - ax, by - ay) || 1, n = 1 + Math.floor(METROS[i].tl / 45);
+      for (let k = 0; k < n; k++) {
+        const u = ((t * 70) / L + k / n + i * 0.37) % 1; if (u > e) continue;
+        const px = ax + (bx - ax) * u, py = ay + (by - ay) * u;
+        ctx.fillStyle = 'rgba(255, 236, 200, 0.18)'; ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff3dc'; ctx.beginPath(); ctx.arc(px, py, 1.4, 0, 7); ctx.fill();
+      }
+    }
+  });
+  // cities: warm glow, gentle twinkle
+  METROS.forEach((m, i) => {
+    const [x, y] = cityPos(i), r = cityR(m), tw = REDUCED ? 1 : 0.86 + 0.14 * Math.sin(t * 1.7 + i * 2.3);
+    const served = cur.k > 0, gr = r * 5.5;
+    const gg = ctx.createRadialGradient(x, y, 0, x, y, gr); gg.addColorStop(0, `rgba(243, 215, 160, ${(served ? 0.42 : 0.22) * tw})`); gg.addColorStop(1, 'rgba(243, 215, 160, 0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, gr, 0, 7); ctx.fill();
+    ctx.fillStyle = served ? '#fff4dc' : 'rgba(255, 244, 220, 0.6)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  });
+  // shock rings on open
+  for (let k = shocks.length - 1; k >= 0; k--) {
+    const s = shocks[k], u = (now - s.t0) / 900; if (u >= 1) { shocks.splice(k, 1); continue; }
+    const [x, y] = sitePos(s.j); ctx.strokeStyle = `rgba(242, 86, 29, ${0.8 * (1 - u)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8 + 46 * u, 0, 7); ctx.stroke();
+  }
+  // sites
+  ctx.font = '500 10.5px "Geist Mono", ui-monospace, monospace'; ctx.textBaseline = 'middle';
+  SITES.forEach((s, j) => {
+    const [x, y] = sitePos(j), on = has(mask, j), hot = hover && hover.type === 'site' && hover.j === j, z = 12;
+    if (on) {
+      ctx.save(); ctx.shadowColor = 'rgba(242, 86, 29, 0.85)'; ctx.shadowBlur = hot ? 26 : 18; ctx.fillStyle = '#f2561d';
+      ctx.beginPath(); ctx.roundRect(x - z / 2, y - z / 2, z, z, 2); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#ffd6c2'; ctx.fillRect(x - z / 2 + 2.5, y - z / 2 + 2.5, z - 5, 2);
+      // Name to the right of the square, or to the left when it would run off the edge.
+      const flip = x + 11 + ctx.measureText(s.name).width > W - 8, lx = flip ? x - 11 : x + 11;
+      ctx.textAlign = flip ? 'right' : 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(7, 6, 12, 0.9)'; ctx.lineWidth = 3.5; ctx.strokeText(s.name, lx, y - 9);
+      ctx.fillStyle = 'rgba(246, 162, 127, 0.98)'; ctx.fillText(s.name, lx, y - 9); ctx.textAlign = 'left';
+    } else {
+      const pulse = REDUCED || hot ? 0 : 0.5 + 0.5 * Math.sin(t * 2.2 + j * 1.3);
+      ctx.strokeStyle = `rgba(230, 211, 168, ${hot ? 0.55 : 0.1 + 0.12 * pulse})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 11 + (hot ? 2 : pulse * 2), 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(7, 6, 12, 0.8)'; ctx.fillRect(x - z / 2, y - z / 2, z, z);
+      ctx.setLineDash(hot ? [] : [2.5, 2.5]); ctx.strokeStyle = hot ? '#e6d3a8' : 'rgba(236, 232, 244, 0.62)'; ctx.lineWidth = 1;
+      ctx.strokeRect(x - z / 2 + 0.5, y - z / 2 + 0.5, z - 1, z - 1); ctx.setLineDash([]);
+    }
+    if (press && press.j === j) { ctx.strokeStyle = '#e6d3a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.stroke(); }
+  });
+}
+
+function loop(now) {
+  raf = 0; draw(now);
+  if (visible && !REDUCED) raf = requestAnimationFrame(loop);
+  else if (press || shocks.length || routes.some((r) => r.p < 1)) raf = requestAnimationFrame(loop);
+}
+function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+
+// ---------------------------------------------------------------- state + readout
+function setMask(m, o = {}) {
+  const now = performance.now(), prev = cur;
+  mask = m; cur = evaluate(mask); syncRoutes(now, o.instant);
+  if (o.openJ != null && !REDUCED) shocks.push({ j: o.openJ, t0: now });
+  renderReadout(); $('roMsg').textContent = o.fromDial ? `The cheapest network with ${WORDS[cur.k]} warehouse${cur.k > 1 ? 's' : ''}.` : explain(prev, cur);
+  if (o.fromDial !== true) syncDial(); kick();
+}
+// One line on what the last change did, in rent and freight (the lab's wording).
+function explain(a, b) {
+  const d = a.mask ^ b.mask; if (popcount(d) !== 1) return b.mask === BEST.mask && b.k ? 'Back to the cheapest network.' : '';
+  const j = Math.log2(d), s = SITES[j].name, rent = money(RENT);
+  if (has(b.mask, j)) {
+    if (a.k === 0) return `Every truck now leaves ${s}.`;
+    const df = money(a.freight - b.freight);
+    return b.total < a.total ? `${s} cut freight by ${df} for ${rent} of rent.` : `${s} saves ${df} of freight but costs ${rent} of rent.`;
+  }
+  return b.k === 0 ? 'No warehouse is open, so no city gets anything.' : `Closing ${s} saved ${rent} of rent; freight rose ${money(b.freight - a.freight)}.`;
+}
+function renderReadout() {
+  $('roVal').textContent = cur.k ? money(cur.total) : '—';
+  $('roK').textContent = cur.k ? `${cur.k} warehouse${cur.k > 1 ? 's' : ''}` : '';
+  const note = $('roNote'), gap = cur.total - BEST.total;
+  note.classList.toggle('good', cur.k > 0 && Math.abs(gap) < 1);
+  note.textContent = !cur.k ? 'Click a dashed site to open one.' : Math.abs(gap) < 1 ? '✓ The cheapest network' : `${money(gap)} a week above the cheapest`;
+  $('cheapest').disabled = cur.k > 0 && Math.abs(gap) < 1;
+}
+function stopAuto() { if (!autoOn) return; autoOn = false; clearTimeout(autoTimer); readout.classList.remove('demo'); }
+// A short demo until the visitor touches the map: drop a site, swap one in, return to the cheapest, add one too many.
+const DEMO = (() => {
+  const inBest = SITES.map((_, j) => j).filter((j) => has(BEST.mask, j));
+  const drop = inBest.reduce((a, j) => (BEST.per[j].tl > BEST.per[a].tl ? j : a), inBest[0]);
+  const outBest = SITES.map((_, j) => j).filter((j) => !has(BEST.mask, j));
+  const alt = outBest.reduce((a, j) => (evaluate((BEST.mask & ~(1 << drop)) | (1 << j)).total < evaluate((BEST.mask & ~(1 << drop)) | (1 << a)).total ? j : a), outBest[0]);
+  const extra = outBest.reduce((a, j) => (evaluate(BEST.mask | (1 << j)).total < evaluate(BEST.mask | (1 << a)).total ? j : a), outBest[0]);
+  const b = BEST.mask, m1 = b & ~(1 << drop);
+  return [[m1, null], [m1 | (1 << alt), alt], [b, drop], [b | (1 << extra), extra], [b, null]];
+})();
+function autoNext() {
+  if (!autoOn) return;
+  if (visible && !document.hidden) { const [m, j] = DEMO[autoStep % DEMO.length]; autoStep++; setMask(m, { openJ: j }); }
+  autoTimer = setTimeout(autoNext, 4200);
+}
+
+// ---------------------------------------------------------------- pointer
+function hit(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 18;
+  SITES.forEach((_, j) => { const [a, b] = sitePos(j), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = { type: 'site', j }; } });
+  if (best) return { ...best, x, y };
+  bd = 14; METROS.forEach((m, i) => { const [a, b] = cityPos(i), d = Math.hypot(a - x, b - y); if (d < Math.max(bd, cityR(m) + 6) && d < 22) { bd = d; best = { type: 'city', i }; } });
+  return best ? { ...best, x, y } : null;
+}
+function showTip(h) {
+  if (!h) { tip.hidden = true; return; }
+  let html;
+  if (h.type === 'site') {
+    const s = SITES[h.j];
+    if (has(mask, h.j)) { const p = cur.per[h.j]; html = `<b>${s.name}, ${s.st}</b>Serves ${p.metros} ${p.metros === 1 ? 'city' : 'cities'}, ${Math.round(p.tl)} truckloads a week. Click to close.`; }
+    else html = `<b>${s.name}, ${s.st}</b>Click to open a warehouse here.`;
+  } else {
+    const m = METROS[h.i], a = cur.assign[h.i];
+    html = a ? `<b>${m.name}</b>From ${SITES[a.j].name}: ${Math.round(a.miles).toLocaleString('en-US')} road miles, ${money(a.freight)} freight a week.` : `<b>${m.name}</b>No warehouse open.`;
+  }
+  tip.innerHTML = html; tip.hidden = false;
+  const tx = Math.min(h.x, W - 290), ty = Math.min(h.y, H - 90); tip.style.left = `${tx}px`; tip.style.top = `${ty}px`;
+}
+cv.addEventListener('pointermove', (e) => {
+  const h = hit(e); hover = h; cv.style.cursor = h && h.type === 'site' ? 'pointer' : 'default'; showTip(h); kick();
+});
+cv.addEventListener('pointerleave', () => { hover = null; showTip(null); kick(); });
+cv.addEventListener('pointerdown', (e) => {
+  const h = hit(e); if (!h || h.type !== 'site') return;
+  e.preventDefault(); stopAuto(); press = { j: h.j, x: e.clientX, y: e.clientY }; kick();
+});
+// A click on a dashed site opens a warehouse there; a click on an open one closes it.
+cv.addEventListener('pointerup', (e) => {
+  if (!press) return;
+  const p = press; press = null;
+  if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) { kick(); return; }
+  setMask(mask ^ (1 << p.j), { openJ: has(mask, p.j) ? null : p.j });
+  const h = hit(e); hover = h; showTip(h);
+});
+cv.addEventListener('pointercancel', () => { press = null; kick(); });
+cv.addEventListener('keydown', (e) => {
+  const n = Number(e.key); if (!(n >= 1 && n <= SITES.length)) return;
+  stopAuto(); const j = n - 1; setMask(mask ^ (1 << j), { openJ: has(mask, j) ? null : j });
+});
+$('cheapest').addEventListener('click', () => { stopAuto(); setMask(BEST.mask); });
+
+// ---------------------------------------------------------------- visibility, resize
+new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) kick(); }, { threshold: 0.02 }).observe(hero);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+let rT = 0; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(layout, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+// ---------------------------------------------------------------- projects: panels, explain toggles, lab Try it
+const panels = [...document.querySelectorAll('.details')];
+function openPanel(id) {
+  document.querySelectorAll('.more').forEach((b) => {
+    const on = b.dataset.panel === id && b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Close −' : b.dataset.panel === 'lab' ? 'Details and demo +' : 'Details +';
+    $(`p-${b.dataset.panel}`).hidden = !on;
+  });
+}
+document.querySelectorAll('.more').forEach((b) => b.addEventListener('click', () => openPanel(b.dataset.panel)));
+document.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', () => { if ($(`p-${a.dataset.open}`).hidden) openPanel(a.dataset.open); }));
+panels.forEach((p) => p.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', () => {
+  p.dataset.mode = s.dataset.mode; p.querySelectorAll('.seg').forEach((x) => x.setAttribute('aria-pressed', String(x === s)));
+})));
+// Findings come from the model, so the text cannot drift from the numbers.
+(() => {
+  const k = BEST.k, nx = SOL.byK[k + 1], p2 = SOL2.best;
+  const items = [
+    `The cheapest network has ${WORDS[k]} warehouses (${listNames(BEST.mask)}) at ${money(BEST.total)} a week.`,
+    nx ? `A ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][k + 1]} warehouse saves less freight than its rent, so the best ${k + 1}-site network costs ${money(nx.total)}: the U-shaped curve.` : '',
+    p2 ? `A 2-day delivery promise is a hard constraint. The cheapest network that keeps it has ${WORDS[p2.k]} sites, at ${money(p2.total)} a week.` : 'No network of these sites keeps a 2-day promise.',
+  ].filter(Boolean);
+  $('labFindings').innerHTML = items.map((s) => `<li>${s}</li>`).join('');
+})();
+const curve = $('curve'), CW = 560, CH = 230, PX0 = 44, PX1 = CW - 16, PY0 = 20, PY1 = CH - 40;
+const totals = SOL.byK.map((e) => (e ? e.total : null));
+const tMin = Math.min(...totals.filter((v) => v != null)), tMax = Math.max(...totals.filter((v) => v != null));
+const cx = (k) => PX0 + ((PX1 - PX0) * (k - 1)) / 7, cy = (v) => PY1 - ((v - tMin * 0.92) / (tMax - tMin * 0.92)) * (PY1 - PY0);
+function renderCurve(kSel) {
+  const pts = []; for (let k = 1; k <= 8; k++) if (totals[k] != null) pts.push([cx(k), cy(totals[k]), k]);
+  let s = `<line x1="${PX0}" x2="${PX1}" y1="${PY1 + 12}" y2="${PY1 + 12}" stroke="rgba(255,255,255,.1)"/>`;
+  s += `<text x="${PX0 - 10}" y="${cy(tMax) + 4}" text-anchor="end" fill="rgba(236,232,244,.42)" font-family="Geist Mono" font-size="10">${money(tMax)}</text>`;
+  s += `<text x="${PX0 - 10}" y="${cy(tMin) + 4}" text-anchor="end" fill="rgba(236,232,244,.42)" font-family="Geist Mono" font-size="10">${money(tMin)}</text>`;
+  s += `<polyline points="${pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#c9a96e" stroke-width="2" stroke-linejoin="round"/>`;
+  for (const [x, y, k] of pts) {
+    const best = k === BEST.k, sel = k === kSel;
+    if (sel) s += `<line x1="${x}" x2="${x}" y1="${PY0 - 6}" y2="${PY1 + 12}" stroke="rgba(236,232,244,.25)" stroke-dasharray="3 3"/>`;
+    s += `<circle cx="${x}" cy="${y}" r="${best ? 6 : sel ? 5 : 3}" fill="${best ? '#f2561d' : sel ? '#ece8f4' : '#e6d3a8'}"/>`;
+    s += `<text x="${x}" y="${CH - 10}" text-anchor="middle" fill="${sel ? '#ece8f4' : 'rgba(236,232,244,.42)'}" font-family="Geist Mono" font-size="11">${k}</text>`;
+    if (best) s += `<text x="${x + 10}" y="${y - 22}" fill="#f6a27f" font-family="Geist Mono" font-size="10" letter-spacing=".8">BEST · ${money(totals[k])}</text>`;
+  }
+  const muted = 'fill="rgba(236,232,244,.42)" font-family="Geist" font-size="12"';
+  if (pts.length > 1) s += `<text x="${pts[0][0] + 12}" y="${pts[0][1] + 10}" ${muted}>Too few: long drives</text>`;
+  const lp = pts[pts.length - 1]; if (lp && lp[2] > BEST.k + 2) s += `<text x="${lp[0]}" y="${lp[1] - 16}" text-anchor="end" ${muted}>Too many: rent</text>`;
+  curve.innerHTML = s;
+}
+function renderDial(k) {
+  const e = SOL.byK[k]; $('dialK').textContent = String(k);
+  $('kTot').textContent = money(e.total); $('kRent').textContent = money(e.rent); $('kFr').textContent = money(e.freight);
+  $('kSites').textContent = `Sites: ${listNames(e.mask)}.`; renderCurve(k);
+}
+function syncDial() { const d = $('dial'); if (cur.k && SOL.byK[cur.k] && SOL.byK[cur.k].mask === mask) { d.value = String(cur.k); renderDial(cur.k); } }
+$('dial').addEventListener('input', (e) => { const k = Number(e.target.value); stopAuto(); renderDial(k); setMask(SOL.byK[k].mask, { fromDial: true }); });
+$('dial').value = String(BEST.k); renderDial(BEST.k);
+
+// ---------------------------------------------------------------- start
+syncRoutes(performance.now(), true); renderReadout(); layout();
+if (autoOn) { readout.classList.add('demo'); autoTimer = setTimeout(autoNext, 2600); }
+kick();
+})();
+</script>
+</body>
+</html>
