@@ -396,9 +396,10 @@ const SHOTS = {
     { src: 'shots/moona-today.jpg', t: 'Today', c: 'Today’s sky for your sign. Drag the Moon to see two weeks either side.' },
     { src: 'shots/moona-learn.jpg', t: 'Book of Night', c: 'The Book of Night: a star encyclopedia of signs, planets and the Moon. Search it, or open the cover and turn the pages.' }] },
   source: { name: 'FlowChain', items: [
-    { src: 'shots/fc-today.jpg', t: 'Today', c: 'Every late order, invoice and reorder, with its next step ready. Nothing is sent until you click.' },
-    { src: 'shots/fc-assistant.jpg', t: 'Assistant', c: 'Ask what to handle first. It answers from the records and links every order it names.' },
-    { src: 'shots/fc-reorder.jpg', t: 'Purchase request', c: 'Ask whether an item needs reordering. It shows the math and fills a request for you to check.' }] },
+    { src: 'shots/flowchain-today.jpg', t: 'Today', c: 'Today’s work: every late order, invoice and reorder in one list, with how late each one is.' },
+    { src: 'shots/flowchain-assistant.jpg', t: 'Assistant', c: 'The assistant lines up the next step for each item: a follow-up to copy, an order to create. Nothing happens until you click.' },
+    { src: 'shots/flowchain-reorder.jpg', t: 'Reorder list', c: 'What to order next, the soonest first, with stock against the reorder point. Nothing is ordered until you submit a request.' },
+    { src: 'shots/flowchain-orders.jpg', t: 'Purchase orders', c: 'Every open order says whether it is late, by how many days, and what is still to receive.' }] },
 };
 const IMG = {};
 await Promise.all([...Object.values(SHOTS).flatMap((s) => s.items), { src: 'shots/moona-home-zh.jpg' }, { src: 'shots/moona-journal.jpg' }, { src: 'shots/forecast-receipt.jpg' }].map((it) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = it.src; IMG[it.src] = im; })));
@@ -446,7 +447,7 @@ const dayPlay = (g, w, h) => {
 const RINGS = [
   { id: 'plan', turn: 0.38, tiles: [shotTile('shots/forecast-play.jpg', '01 · Forecast · can you beat the optimizer?'), shotTile('shots/forecast-race.jpg', 'Forecast · the race'), bigPlan, shotTile('shots/forecast-any.jpg', 'Forecast · any day of 2025'), shotTile('shots/forecast-split.jpg', 'Forecast · where the money came from'), bigBuy, shotTile('shots/forecast-receipt.jpg', 'Forecast · your receipt'), yearTile] },
   { id: 'replenish', turn: 0.16, tiles: [shotTile('shots/rep-home.jpg', '02 · Replenish · home'), replayTile, bigRep, shotTile('shots/rep-inbox.jpg', 'Replenish · inbox'), network, shotTile('shots/rep-reply.jpg', 'Replenish · a supplier reply'), bigRep2, xgbTile(4)] },
-  { id: 'source', turn: -0.34, tiles: [shotTile('shots/fc-today.jpg', '03 · Source · FlowChain today'), records(2), bigSource(['Proposes.', 'Waits.', 'Acts.'], 'flowchain · uci online retail · m5'), shotTile('shots/fc-assistant.jpg', 'Source · the assistant'), milp('Source · flowchain order plan'), shotTile('shots/fc-reorder.jpg', 'Source · a purchase request'), regret('Source · flowchain · where regret comes from'), bigSource(['Confirm', 'first.'], 'every write needs a yes')] },
+  { id: 'source', turn: -0.34, tiles: [shotTile('shots/flowchain-today.jpg', '03 · Source · FlowChain today'), shotTile('shots/flowchain-orders.jpg', 'Source · open purchase orders'), bigSource(['Proposes.', 'Waits.', 'Acts.'], 'flowchain · uci online retail · m5'), shotTile('shots/flowchain-assistant.jpg', 'Source · the assistant'), milp('Source · flowchain order plan'), shotTile('shots/flowchain-reorder.jpg', 'Source · the reorder list'), regret('Source · flowchain · where regret comes from'), bigSource(['Confirm', 'first.'], 'every write needs a yes')] },
   /* Hidden for now (owner, 2026-12-18); put back with their COPY, CALLOUT, tabs and list items.
   { id: 'move', turn: 0.2, play: movePlay, tiles: [mapTile(BEST.mask, { names: true, label: '04 · Move · warehouse network lab' }), ucurve, n255, bigMove,
       mapTile(BEST.mask, { zoom: 2.3, dx: -420, dy: 120, label: 'Move · the east coast', names: true }), mapTile(SOL2.best.mask, { label: 'Move · 2-day promise · 5 sites' }), ucurve, n255] },
@@ -561,6 +562,7 @@ function tileUV(i, k, xc, yc) { return [fract((k * TW + GAP / 2 + xc) / (TW * NT
 
 function setActive(i) {
   if (i === S.active && document.body.dataset.ring) return; S.active = i; const id = RINGS[i].id, c = COPY[id];
+  document.querySelector('.open-ui').scrollTop = 0;   // portrait column: a new project starts at its top
   document.body.dataset.ring = id; document.body.className = document.body.className.replace(/\bring-\S+/g, '').trim() + ` ring-${id}`;
   document.querySelectorAll('.chapters li').forEach((li) => li.classList.toggle('on', li.dataset.ring === id));
   $('callout').querySelector('.t').innerHTML = `${CALLOUT[id]} <span>→</span>`; document.querySelectorAll('.pt').forEach((t) => t.classList.toggle('on', t.dataset.ring === id));
@@ -568,7 +570,6 @@ function setActive(i) {
   $('chapFacts').innerHTML = c.facts.map(([v, t]) => `<div>${v}<span>${t}</span></div>`).join('');
   const a = $('chapCta'); a.textContent = c.cta; a.classList.toggle('off', !!c.off); if (c.href) { a.href = c.href; a.target = '_blank'; a.rel = 'noopener'; } else a.removeAttribute('href');
   $('chapCredit').textContent = c.credit; $('coach2t').textContent = c.coach || ''; $('coach2').classList.toggle('none', !c.coach);
-  if (typeof fitChap === 'function' && S.lay) fitChap();
 }
 setActive(START);
 
@@ -595,7 +596,6 @@ function setShot(id, j) {
   img.src = it.src; img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
   $('shotUrl').textContent = `${s.name} · ${it.t}`; $('shotN').textContent = `${S.shot + 1} / ${s.items.length}`;
   $('shotTabs').style.gridTemplateColumns = `repeat(${s.items.length}, 1fr)`; $('shotTabs').innerHTML = s.items.map((x, k) => `<div class="st${k === S.shot ? ' on' : ''}" data-k="${k}"><b>${String(k + 1).padStart(2, '0')} · ${x.t}</b><span>${x.c}</span></div>`).join('');
-  fitChap();
 }
 $('shotTabs').addEventListener('click', (e) => { const t = e.target.closest('.st'); if (t && S.opened >= 0) setShot(RINGS[S.opened].id, +t.dataset.k); });
 $('shotImg').addEventListener('click', () => { $('lbImg').src = $('shotImg').src; $('lightbox').classList.add('on'); });
@@ -641,7 +641,7 @@ $('pDay').addEventListener('click', () => { PLAY.day = (PLAY.day + 1) % BAT.game
 $('mAns').addEventListener('click', () => { GAME.mask = BEST.mask; GAME.touched = true; repaintFront(S.opened); updateCards(); });
 $('chapCta').addEventListener('click', (ev) => { if (S.active === RINGS.findIndex((r) => r.id === 'move')) { ev.preventDefault(); $('mAns').click(); } });
 document.querySelectorAll('.seg span').forEach((b, k) => b.addEventListener('click', () => { S.tech = k === 1; document.querySelectorAll('.seg span').forEach((x, j) => x.classList.toggle('on', j === k));
-  const c = COPY[RINGS[S.active].id]; $('chapP').textContent = S.tech ? c.t : c.p; fitChap(); }));
+  const c = COPY[RINGS[S.active].id]; $('chapP').textContent = S.tech ? c.t : c.p; }));
 $('back').addEventListener('click', () => close());
 $('callout').addEventListener('click', () => open());
 // ------------------------------------------------------------------ nav: Research and Contact open a side panel; Projects and the name go back to the rotor
@@ -689,7 +689,7 @@ addEventListener('pointerup', (e) => {
   if (S.mode === 'home') { if (h) go(h.i); return; }
   if (S.mode === 'open' && h) clickTile(RINGS[h.i].id, h.k, h.x, h.y, e.clientX, e.clientY);
 });
-addEventListener('wheel', (e) => { if (PANEL || (e.target.closest && e.target.closest('.panel, body.phone .open-ui'))) return; e.preventDefault(); if (S.mode !== 'home') return;
+addEventListener('wheel', (e) => { if (PANEL || (e.target.closest && e.target.closest('.panel, body.portrait .open-ui'))) return; e.preventDefault(); if (S.mode !== 'home') return;
   S.pending = -1; S.target = clamp(S.target + e.deltaY * 0.0024, 0, RINGS.length - 1); S.spinV += e.deltaY * 0.00003; S.lastWheel = performance.now(); }, { passive: false });
 addEventListener('keydown', (e) => {
   if (PANEL) { if (e.key === 'Escape') panel(null); return; }
@@ -715,16 +715,9 @@ function frame() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = phone ? Math.max(5, (2 * Math.atan(9.6 / (200 * camera.aspect)) * 180) / Math.PI) : 5;   // on a phone, widen the view so the whole rotor fits
   camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
-  S.lay = layout(); document.body.classList.toggle('portrait', S.lay.por); fitChap();
+  S.lay = layout(); document.body.classList.toggle('portrait', S.lay.por);
 }
-// Portrait: the project text sits just under the screenshot window, not pinned to the bottom with a gap above it.
-function fitChap() {
-  const ch = document.querySelector('.chap'), sh = $('shot');
-  if (!document.body.classList.contains('portrait') || document.body.classList.contains('phone')) { ch.style.top = ch.style.bottom = ''; return; }
-  const y = sh.offsetTop + sh.offsetHeight + 40;
-  if (y + ch.offsetHeight < innerHeight - 24) { ch.style.top = `${y}px`; ch.style.bottom = 'auto'; } else ch.style.top = ch.style.bottom = '';
-}
-addEventListener('resize', frame); frame(); document.fonts.ready.then(fitChap);
+addEventListener('resize', frame); frame();
 function place() {
   const k = S.k, L = S.lay, visH = visibleWidth() / camera.aspect;
   const homeTy = 1.25 - 2.15 * clamp(1 - S.focus, 0, 1) + (L.por ? (L.phone ? PHONE_TY : 0.17) * visH : 0), homeCx = L.por ? 0.5 : 0.66;

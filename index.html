@@ -103,12 +103,12 @@ body.portrait h1 { font-size: 64px; } body.portrait .tagline { margin-top: 14px;
 body.portrait .chapters { left: 28px; bottom: 28px; } body.portrait .hint { display: none; }
 body.portrait .vignette { background: linear-gradient(180deg, rgba(7,6,12,.97) 0%, rgba(7,6,12,.9) 27%, rgba(7,6,12,0) 40%, rgba(7,6,12,0) 76%, rgba(7,6,12,.94) 96%); }
 body.portrait .vignette.v-open { background: linear-gradient(180deg, rgba(7,6,12,.8) 0%, rgba(7,6,12,0) 9%, rgba(7,6,12,0) 54%, rgba(7,6,12,.97) 64%); }
-body.portrait .ptabs { left: 24px; right: 24px; top: 84px; gap: 14px; flex-wrap: wrap; } body.portrait .pt { font-size: 10.5px; }
-body.portrait .shot { --sw: calc(100vw - 48px); top: 128px; left: 24px; }
-body.portrait .chap { left: 28px; right: 28px; top: auto; bottom: 28px; transform: none; width: auto; }
+body.portrait .open-ui { position: fixed; inset: 72px 0 0 0; z-index: 4; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(236,232,244,.16) transparent; padding: 12px 24px 48px; }
+body.portrait .ptabs { position: static; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; } body.portrait .pt { font-size: 10.5px; }
+body.portrait .shot { --sw: 100%; position: relative; top: auto; left: auto; width: 100%; }
+body.portrait .chap { position: relative; top: auto; bottom: auto; left: auto; right: auto; transform: none; width: auto; margin: 36px 4px 0; }
 body.portrait .chap h2 { margin: 8px 0 10px; font-size: 36px; } body.portrait .chap p { font-size: 15px; }
 body.portrait .facts { margin-top: 18px; gap: 16px; } body.portrait .facts div { font-size: 25px; } body.portrait .cta-row { margin-top: 20px; } body.portrait .credit { margin-top: 16px; padding-top: 12px; }
-body.portrait.ring-move .chap { right: 412px; }
 .back:hover { color: var(--fg); }
 a.cta { text-decoration: none; cursor: pointer; } a.cta.off { cursor: default; }
 .seg span { cursor: pointer; } .chip { cursor: pointer; }
