@@ -7,6 +7,10 @@
 <meta name="description" content="Zhixin Chen. AI agents, optimization, and decisions under uncertain information. MIT Center for Transportation & Logistics.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="main.js">
+<link rel="preload" as="image" href="shots/t/rep-home.jpg" fetchpriority="high"><link rel="preload" as="image" href="shots/t/rep-inbox.jpg"><link rel="preload" as="image" href="shots/t/rep-reply.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 :root {
@@ -84,18 +88,35 @@ body.shotting .shot { opacity: 1; visibility: visible; transform: none; transiti
 .win .wbar span { margin-left: 12px; font: 500 12.5px/1 var(--sans); color: var(--fg-2); }
 .win .wbar b { margin-left: auto; font: 500 11px/1 var(--mono); letter-spacing: .08em; color: var(--fg-3); }
 .win .wbar em { margin-left: 14px; font: 500 11px/1 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
-.win img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; object-position: top left; cursor: zoom-in; background: #f6f5f2; }
-.win img.in { animation: shotIn .35s ease; } @keyframes shotIn { from { opacity: .25; } to { opacity: 1; } }
+.win .frame { position: relative; aspect-ratio: 1.6; background: #f6f5f2 top left / cover no-repeat; touch-action: pan-y; }
+.win img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; cursor: zoom-in; background: top left / cover no-repeat; }
+.win img.in { animation: shotIn .5s cubic-bezier(.2,.7,.2,1) both; } .win img.fwd { --dx: 16px; } .win img.back { --dx: -16px; }
+@keyframes shotIn { from { opacity: 0; transform: translateX(var(--dx, 0)) scale(1.006); } to { opacity: 1; transform: none; } }
+.arr { position: absolute; top: 50%; z-index: 1; width: 42px; height: 42px; margin-top: -21px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(13,11,22,.74); color: var(--fg); backdrop-filter: blur(10px); opacity: 0; transition: opacity .2s, transform .25s cubic-bezier(.2,.7,.2,1), background .2s; }
+.arr.prev { left: 14px; transform: translateX(-8px); } .arr.next { right: 14px; transform: translateX(8px); }
+.win:hover .arr, .arr:focus-visible { opacity: 1; transform: none; } .arr:hover { background: rgba(13,11,22,.94); border-color: rgba(255,255,255,.34); } .arr:active { transform: scale(.94); }
+@media (hover: none) { .win .arr { display: none; } }
 .stabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
-.st { padding: 12px 2px 0; border-top: 2px solid var(--line-2); cursor: pointer; transition: border-color .2s; }
+.st { position: relative; padding: 12px 2px 0; border-top: 2px solid var(--line-2); cursor: pointer; transition: border-color .2s; }
+.st::before { content: ""; position: absolute; left: 0; top: -2px; width: 0; height: 2px; background: var(--orange); box-shadow: 0 0 8px rgba(242,86,29,.6); }
+.st:hover { border-color: rgba(255,255,255,.34); }
+#shot.auto .st.on { border-color: var(--line-2); } #shot.auto .st.on::before { animation: fill 6.5s linear forwards; }
+#shot.auto:hover .st.on::before, #shot.auto.hold .st.on::before, body.lb #shot .st.on::before, body.paneled #shot .st.on::before { animation-play-state: paused; }
+@keyframes fill { to { width: 100%; } }
 .st b { display: block; font: 500 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
 .st span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--fg-3); transition: color .2s; }
 .st:hover span { color: var(--fg-2); } .st.on { border-color: var(--orange); } .st.on b { color: var(--orange-2); } .st.on span { color: var(--fg-2); }
 .lightbox { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; padding: 48px; background: rgba(5,4,9,.93); backdrop-filter: blur(8px);
   opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; cursor: zoom-out; }
 .lightbox.on { opacity: 1; visibility: visible; transition: opacity .25s, visibility 0s; }
-.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 30px 90px rgba(0,0,0,.6); }
-.lightbox span { position: fixed; top: 20px; right: 28px; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+.lightbox { touch-action: none; padding: 64px 88px; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 30px 90px rgba(0,0,0,.6); transform: scale(.965); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+.lightbox.on img { transform: none; }
+.lbbar { position: fixed; top: 22px; left: 28px; right: 28px; display: flex; justify-content: space-between; gap: 16px; font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); pointer-events: none; }
+.lbbar b { font-weight: 500; color: var(--fg-2); }
+.lightbox .arr { position: fixed; opacity: 1; transform: none; } .lightbox .arr.prev { left: 24px; } .lightbox .arr.next { right: 24px; }
+@media (hover: none) { .lightbox .arr, .lbbar .keys { display: none; } .lightbox { padding: 56px 12px; } }
 /* portrait and narrow windows: text on top, rotor below; opened tile on top, words below */
 body.portrait nav { padding: 0 24px; } body.portrait .links { gap: 16px; } body.portrait .links span { font-size: 11px; }
 body.portrait .intro { left: 28px; right: 28px; top: 104px; transform: none; max-width: none; }
@@ -188,6 +209,33 @@ body.paneled .scrim { opacity: 1; visibility: visible; transition: opacity .3s, 
 .panel .foot { margin-top: 40px; font: 500 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
 #gl { touch-action: none; }
 
+/* ---- motion: first load, opening a project, hover */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes fadeIn { from { opacity: 0; } }
+nav { animation: fadeIn .9s ease backwards; }
+.intro > * { animation: rise 1s cubic-bezier(.2,.7,.2,1) backwards; }
+.intro > :nth-child(1) { animation-delay: .1s; } .intro > :nth-child(2) { animation-delay: .18s; } .intro > :nth-child(3) { animation-delay: .3s; } .intro > :nth-child(4) { animation-delay: .42s; }
+.chapters, .hint { animation: fadeIn .9s ease .8s backwards; }
+.hint .wheel::after { animation: wheel 1.9s cubic-bezier(.5,0,.3,1) infinite; } body.used .hint .wheel::after { animation: none; }
+@keyframes wheel { 0% { transform: translateY(0); opacity: 1; } 55% { transform: translateY(8px); opacity: 0; } 56% { transform: translateY(0); opacity: 0; } 100% { opacity: 1; } }
+body.open .chap.anim > * { animation: rise .75s cubic-bezier(.2,.7,.2,1) backwards; }
+.chap.anim > :nth-child(1) { animation-delay: .42s; } .chap.anim > :nth-child(2) { animation-delay: .48s; } .chap.anim > :nth-child(3) { animation-delay: .56s; }
+.chap.anim > :nth-child(4) { animation-delay: .64s; } .chap.anim > :nth-child(5) { animation-delay: .72s; } .chap.anim > :nth-child(6) { animation-delay: .8s; }
+.links a { position: relative; } .links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 1px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.links a:hover::after, .links a.on::after { transform: none; }
+.btn { transition: background .2s, border-color .2s, color .2s, box-shadow .25s, transform .15s; } .btn:active, .cta:active { transform: scale(.97); } .callout:active { transform: translate(-50%, 0) scale(.97); }
+.btn.primary:hover { background: #fff; box-shadow: 0 0 0 5px rgba(236,232,244,.1), 0 8px 30px rgba(242,86,29,.18); }
+.cta { transition: background .2s, box-shadow .25s, transform .15s; } .cta:not(.off):hover { background: #fff; box-shadow: 0 0 0 5px rgba(236,232,244,.1); }
+.cta i, .callout .t span { display: inline-block; font-style: normal; transition: transform .25s cubic-bezier(.2,.7,.2,1); } .cta:hover i, .callout:hover .t span { transform: translateX(4px); }
+.callout { transition: opacity .25s, border-color .2s, box-shadow .25s; } .callout:hover { border-color: rgba(242,86,29,.9); box-shadow: 0 0 24px rgba(242,86,29,.22); }
+.chapters li { transition: color .2s, transform .25s cubic-bezier(.2,.7,.2,1); } .chapters li:hover { transform: translateX(3px); }
+.back { transition: color .2s, border-color .2s; } .back:hover { border-color: var(--fg-2); }
+.seg span { transition: background .2s, color .2s, border-color .2s; } .seg span:not(.on):hover { border-color: var(--fg-2); }
+.ways a { transition: color .2s, padding .25s cubic-bezier(.2,.7,.2,1); } .ways a:hover { padding-left: 6px; }
+:focus { outline: none; } :focus-visible { outline: 2px solid var(--orange-2); outline-offset: 3px; border-radius: 6px; }
+.btn:focus-visible, .cta:focus-visible, .callout:focus-visible, .back:focus-visible, .seg span:focus-visible, .arr:focus-visible { border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
+
 /* ---- phone */
 body.phone nav { height: 60px; padding: 0 18px; } body.phone .brand { font-size: 15px; gap: 10px; }
 body.phone .links { gap: 18px; } body.phone .links a { font-size: 11px; } body.phone .nav-projects { display: none; }
@@ -218,7 +266,7 @@ body.phone .ways a { flex-direction: column; gap: 6px; } body.phone .ways b { fo
 <body>
 <canvas id="gl"></canvas>
 <div class="vignette"></div><div class="vignette v-open"></div><div class="peek" id="peek"></div><div class="pop" id="pop"></div>
-<div class="lightbox" id="lightbox"><img id="lbImg" alt="Screenshot of the app, enlarged"><span>Click or Esc to close</span></div>
+<div class="lightbox" id="lightbox"><img id="lbImg" alt="Screenshot of the app, enlarged"><div class="lbbar"><span><b id="lbCap"></b> · <span id="lbN"></span></span><span class="keys">← → to browse · Esc to close</span></div><button class="arr prev" type="button" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="arr next" type="button" aria-label="Next screenshot"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 
 <nav><a class="brand" href="#" data-nav="home"><span class="mark"><i></i><i></i><i></i></span>Zhixin Chen</a>
   <div class="links"><a href="#research" data-panel="research">Research</a><a href="#projects" data-nav="projects" class="nav-projects">Projects</a><a href="#contact" data-panel="contact">Contact</a></div></nav>
@@ -231,15 +279,15 @@ body.phone .ways a { flex-direction: column; gap: 6px; } body.phone .ways b { fo
 </div>
 
 <ol class="chapters">
-  <li data-ring="plan"><b>01</b>Forecast</li><li data-ring="replenish" class="on"><b>02</b>Replenish</li><li data-ring="source"><b>03</b>Source</li><li data-ring="moona"><b>04</b>Moona</li>
+  <li data-ring="plan" role="button" tabindex="0"><b>01</b>Forecast</li><li data-ring="replenish" class="on" role="button" tabindex="0"><b>02</b>Replenish</li><li data-ring="source" role="button" tabindex="0"><b>03</b>Source</li><li data-ring="moona" role="button" tabindex="0"><b>04</b>Moona</li>
 </ol>
 <div class="hint"><span class="wheel"></span><span class="mono">Scroll to turn · click a project to go in</span></div>
-<div class="callout" id="callout"><span class="dot"></span><span class="t">02 · Replenish — An agent with human approval <span>→</span></span></div>
+<div class="callout" id="callout" role="button" tabindex="0"><span class="dot"></span><span class="t">02 · Replenish — An agent with human approval <span>→</span></span></div>
 
 <div class="open-ui">
-  <div class="ptabs"><span class="back" id="back">← All projects</span><span class="pt" data-ring="plan">01 Forecast</span><span class="pt" data-ring="replenish">02 Replenish</span><span class="pt" data-ring="source">03 Source</span><span class="pt" data-ring="moona">04 Moona</span></div>
+  <div class="ptabs"><span class="back" id="back" role="button" tabindex="0">← All projects</span><span class="pt" data-ring="plan" role="button" tabindex="0">01 Forecast</span><span class="pt" data-ring="replenish" role="button" tabindex="0">02 Replenish</span><span class="pt" data-ring="source" role="button" tabindex="0">03 Source</span><span class="pt" data-ring="moona" role="button" tabindex="0">04 Moona</span></div>
   <div class="shot" id="shot">
-    <div class="win"><div class="wbar"><i></i><i></i><i></i><span id="shotUrl"></span><em>Click to enlarge</em><b id="shotN"></b></div><img id="shotImg" alt="Screenshot of the app"></div>
+    <div class="win"><div class="wbar"><i></i><i></i><i></i><span id="shotUrl"></span><em>Click to enlarge</em><b id="shotN"></b></div><div class="frame" id="shotFrame"><img id="shotImg" alt="Screenshot of the app"><button class="arr prev" type="button" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="arr next" type="button" aria-label="Next screenshot"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
     <div class="stabs" id="shotTabs"></div>
   </div>
   <div class="chap">
@@ -247,7 +295,7 @@ body.phone .ways a { flex-direction: column; gap: 6px; } body.phone .ways b { fo
     <h2 id="chapH"></h2>
     <p id="chapP"></p>
     <div class="facts" id="chapFacts"></div>
-    <div class="cta-row"><a class="cta" id="chapCta"></a><div class="seg"><span class="on">Plainly</span><span>Technically</span></div></div>
+    <div class="cta-row"><a class="cta" id="chapCta"></a><div class="seg"><span class="on" role="button" tabindex="0">Plainly</span><span role="button" tabindex="0">Technically</span></div></div>
     <div class="credit" id="chapCredit"></div>
   </div>
   <div class="move-only">
@@ -303,7 +351,6 @@ body.phone .ways a { flex-direction: column; gap: 6px; } body.phone .ways b { fo
 <script src="data_year.js"></script>
 <script src="battery-core.js"></script>
 <script src="model.js"></script>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script type="module" src="main.js"></script>
 </body>
 </html>

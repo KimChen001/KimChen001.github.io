@@ -9,6 +9,7 @@ addEventListener('unhandledrejection', (e) => { document.body.dataset.err = Stri
 const RING_ID = Q.get('ring') || 'replenish';
 const STATE = Q.get('state') || 'home';
 const STILL = Q.has('still');
+const CALM = STILL || matchMedia('(prefers-reduced-motion: reduce)').matches;   // no idle spin, intro, slideshow or tilt
 const $ = (id) => document.getElementById(id);
 
 await Promise.all(['400 100px "Instrument Serif"', 'italic 400 100px "Instrument Serif"', '400 20px "Geist"', '500 20px "Geist"', '600 20px "Geist"', '400 20px "Geist Mono"', '500 20px "Geist Mono"']
@@ -401,15 +402,30 @@ const SHOTS = {
     { src: 'shots/flowchain-reorder.jpg', t: 'Reorder list', c: 'What to order next, the soonest first, with stock against the reorder point. Nothing is ordered until you submit a request.' },
     { src: 'shots/flowchain-orders.jpg', t: 'Purchase orders', c: 'Every open order says whether it is late, by how many days, and what is still to receive.' }] },
 };
-const IMG = {};
-await Promise.all([...Object.values(SHOTS).flatMap((s) => s.items), { src: 'shots/moona-home-zh.jpg' }, { src: 'shots/moona-journal.jpg' }, { src: 'shots/forecast-receipt.jpg' }].map((it) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = it.src; IMG[it.src] = im; })));
-const shotTile = (src, label) => (g, w, h) => {
+// Rotor tiles use 800px thumbnails (shots/t/), loaded in the background: a tile repaints when its picture arrives.
+// The gallery and the lightbox use the full-size screenshots, fetched when a project opens.
+const IMG = {}, thumbOf = (src) => src.replace('shots/', 'shots/t/');
+let LIVE = false; const DIRTY = new Set();
+function thumb(src) {
+  if (IMG[src]) return IMG[src];
+  const im = new Image(); im.decoding = 'async'; IMG[src] = im;
+  im.ready = new Promise((res) => { im.onload = () => { res(); if (LIVE) { if (!DIRTY.size) requestAnimationFrame(repaintLoaded); DIRTY.add(src); } }; im.onerror = () => res(); });
+  return im;   // fetched later, the first ring's pictures first
+}
+function fetchThumb(src, low = false) { const im = IMG[src]; if (!im.getAttribute('src')) { if (low) im.fetchPriority = 'low'; im.src = thumbOf(src); } return im.ready; }
+function repaintLoaded() {
+  RINGS.forEach((r, i) => { const ks = r.tiles.map((p, k) => (DIRTY.has(p.src) ? k : -1)).filter((k) => k >= 0); if (!ks.length) return;
+    if (i === S.opened) paintRing(i, true); else { ks.forEach((k) => paintTile(r.cv, r.tiles[k], k)); r.tex.needsUpdate = true; } });
+  DIRTY.clear();
+}
+const shotTile = (src, label) => { thumb(src); const paint = (g, w, h) => {
   bgDark(g, w, h); lab(g, label, 28, 24, C.gold2, 19);
-  const im = IMG[src], x = 24, y = 58, iw = w - 48, ih = h - y - 22;
-  g.save(); g.beginPath(); g.roundRect(x, y, iw, ih, 12); g.clip(); g.fillStyle = '#f6f5f2'; g.fillRect(x, y, iw, ih);
-  if (im && im.naturalWidth) { const k = Math.max(iw / im.naturalWidth, ih / im.naturalHeight); g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, im.naturalWidth * k, im.naturalHeight * k); }
+  const im = IMG[src], x = 24, y = 58, iw = w - 48, ih = h - y - 22, ok = im.complete && im.naturalWidth;
+  g.save(); g.beginPath(); g.roundRect(x, y, iw, ih, 12); g.clip(); g.fillStyle = ok ? '#f6f5f2' : '#17141f'; g.fillRect(x, y, iw, ih);
+  if (ok) { const k = Math.max(iw / im.naturalWidth, ih / im.naturalHeight); g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, im.naturalWidth * k, im.naturalHeight * k); }
+  else { g.fillStyle = 'rgba(255,255,255,.05)'; [[0, 0, 0.17, 1], [0.21, 0, 0.42, 0.1], [0.21, 0.16, 0.79, 0.34], [0.21, 0.56, 0.79, 0.44]].forEach(([a, b, c, d]) => { g.beginPath(); g.roundRect(x + 16 + a * (iw - 32), y + 16 + b * (ih - 32), c * (iw - 32), d * (ih - 32) - 10, 8); g.fill(); }); }
   g.restore(); g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, iw, ih, 12); g.stroke();
-};
+}; paint.src = src; return paint; };
 const EFF_ONLY = 1 << SITES.findIndex((s) => s.name === 'Effingham');
 const P1 = { tag: 'Draft · purchase request', title: 'Order 240 units', sub: 'from Supplier B · arrives in 9 days', why: 'Stock runs out in 6 days.', yes: 'Confirm' };
 const P2 = { tag: 'Draft · supplier follow-up', title: 'Chase PO-0388?', sub: 'Supplier D · 4 days late', why: 'Two orders wait on it.', yes: 'Send' };
@@ -457,6 +473,13 @@ const RINGS = [
 const FRONT = (0.5 - 0.04) / NT - 0.5;                       // texture offset that puts tile 0 head-on
 const START = Math.max(0, RINGS.findIndex((r) => r.id === RING_ID));
 RINGS[START].turn = -0.04;
+// Wait briefly for the first ring's pictures so it does not appear empty; the rest arrive while it spins.
+const srcsOf = (i) => RINGS[i].tiles.filter((p) => p.src).map((p) => p.src);
+const nearFirst = RINGS.map((_, i) => i).sort((a, b) => Math.abs(a - START) - Math.abs(b - START));   // START, then its neighbours
+const firstShots = (STILL ? nearFirst.flatMap(srcsOf) : srcsOf(START)).map((src) => fetchThumb(src));
+await Promise.race([Promise.all(firstShots), new Promise((r) => setTimeout(r, STILL ? 20000 : 1500))]);
+nearFirst.slice(1).flatMap(srcsOf).forEach((src) => fetchThumb(src, true));
+Promise.all(Object.values(IMG).map((im) => im.ready)).then(() => { document.body.dataset.shots = '1'; });
 function paintTile(cv, painter, k) { const g = cv.getContext('2d'), x = k * TW; g.fillStyle = C.bg; g.fillRect(x, 0, TW, TH);
   g.save(); g.beginPath(); g.rect(x + GAP / 2, 0, TW - GAP, TH); g.clip(); g.translate(x + GAP / 2, 0); painter(g, TW - GAP, TH, k); g.restore(); }
 function paintRing(i, opened = false) {
@@ -514,7 +537,7 @@ function gradientCanvas() {
 }
 
 // ------------------------------------------------------------------ three.js scene (Rotor camera: fov 5 at 100, tilt -0.4, radius 4, gap 3)
-const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true, preserveDrawingBuffer: STILL });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight); renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(5, innerWidth / innerHeight, 0.1, 1000); camera.position.set(0, 0, 100);
@@ -539,6 +562,8 @@ RINGS.forEach((ring, i) => {
   const grp = new THREE.Group(); grp.position.y = -i * GY; grp.add(back, front); stack.add(grp);
   Object.assign(ring, { tex, geo, grp, front, back, t: 0, dim: 1, hover: 0, spin: (i % 2 ? -1 : 1) * (0.0036 + 0.0008 * i), drag: 0 });
 });
+// Upload the big ring textures one per frame (the first ring first) instead of all in the first frame.
+const UPLOAD = nearFirst.slice(1); RINGS.forEach((r, i) => { r.grp.visible = i === START; });
 const ribbons = RIBBONS.map((text, i) => {
   const tex = new THREE.CanvasTexture(ribbonCanvas(text)); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = aniso; tex.offset.x = i * 0.17;
   const rr = R + 0.7, geo = new THREE.CylinderGeometry(rr, rr, rr * 0.07, 260, 1, true);
@@ -568,20 +593,22 @@ function setActive(i) {
   $('callout').querySelector('.t').innerHTML = `${CALLOUT[id]} <span>→</span>`; document.querySelectorAll('.pt').forEach((t) => t.classList.toggle('on', t.dataset.ring === id));
   $('chapN').textContent = c.n.toUpperCase(); $('chapH').textContent = c.h; $('chapP').textContent = S.tech ? c.t : c.p;
   $('chapFacts').innerHTML = c.facts.map(([v, t]) => `<div>${v}<span>${t}</span></div>`).join('');
-  const a = $('chapCta'); a.textContent = c.cta; a.classList.toggle('off', !!c.off); if (c.href) { a.href = c.href; a.target = '_blank'; a.rel = 'noopener'; } else a.removeAttribute('href');
+  const a = $('chapCta'); a.textContent = c.cta.replace(/\s*→\s*$/, ''); if (/→\s*$/.test(c.cta)) { const ic = document.createElement('i'); ic.textContent = '→'; a.append(' ', ic); } a.classList.toggle('off', !!c.off); if (c.href) { a.href = c.href; a.target = '_blank'; a.rel = 'noopener'; } else a.removeAttribute('href');
   $('chapCredit').textContent = c.credit; $('coach2t').textContent = c.coach || ''; $('coach2').classList.toggle('none', !c.coach);
 }
 setActive(START);
 
 function open(instant = false) {
   if (S.mode !== 'home') return; const i = S.active, r = RINGS[i];
-  S.mode = 'opening'; S.opened = i; S.target = i; S.t0 = performance.now(); S.dur = 850; paintRing(i, true); updateCards(); if (SHOTS[r.id]) setShot(r.id, 0);
+  S.mode = 'opening'; S.opened = i; S.target = i; S.t0 = performance.now(); S.dur = 850; paintRing(i, true); updateCards();
+  if (SHOTS[r.id]) { $('shot').classList.toggle('auto', !CALM); setShot(r.id, 0, 'open'); preload(r.id); }
+  const ch = document.querySelector('.chap'); ch.classList.remove('anim'); void ch.offsetWidth; ch.classList.add('anim');
   S.offFrom = r.tex.offset.x; S.offTo = S.offFrom + (fract(FRONT - S.offFrom + 0.5) - 0.5);
   document.body.classList.add('open'); $('pop').classList.remove('on');
   if (instant) { S.mode = 'open'; S.k = 1; r.tex.offset.x = S.offTo; }
 }
 function close(fast = false) {
-  if (S.mode !== 'open') return; S.mode = 'closing'; S.t0 = performance.now(); S.dur = fast ? 560 : 850; $('lightbox').classList.remove('on'); document.body.classList.remove('open'); $('pop').classList.remove('on');
+  if (S.mode !== 'open') return; S.mode = 'closing'; S.t0 = performance.now(); S.dur = fast ? 560 : 850; lightbox(false); document.body.classList.remove('open'); $('pop').classList.remove('on');
   if (REP.sel >= 0) { REP.sel = -1; }
 }
 
@@ -591,15 +618,46 @@ function go(i) {
   if (S.mode === 'home') { S.pending = i; S.target = i; }
   else if (S.mode === 'open' && i !== S.opened) { S.pending = i; close(true); }
 }
-function setShot(id, j) {
-  const s = SHOTS[id]; if (!s) return; S.shot = (j + s.items.length) % s.items.length; const it = s.items[S.shot], img = $('shotImg');
-  img.src = it.src; img.classList.remove('in'); void img.offsetWidth; img.classList.add('in');
-  $('shotUrl').textContent = `${s.name} · ${it.t}`; $('shotN').textContent = `${S.shot + 1} / ${s.items.length}`;
-  $('shotTabs').style.gridTemplateColumns = `repeat(${s.items.length}, 1fr)`; $('shotTabs').innerHTML = s.items.map((x, k) => `<div class="st${k === S.shot ? ' on' : ''}" data-k="${k}"><b>${String(k + 1).padStart(2, '0')} · ${x.t}</b><span>${x.c}</span></div>`).join('');
+const FULL = {};
+function full(src) { if (!FULL[src]) { const im = new Image(); im.decoding = 'async'; im.src = src; FULL[src] = im; } return FULL[src]; }
+function preload(id, all = true) { const s = SHOTS[id]; if (s) (all ? s.items : s.items.slice(0, 1)).forEach((it) => full(it.src)); }
+// how: 'open' (a project's first picture), 'next' / 'prev' (slides in from that side), or 'jump' (side picked from the order)
+function setShot(id, j, how = 'jump') {
+  const s = SHOTS[id]; if (!s) return; const n = s.items.length, was = S.shot; S.shot = ((j % n) + n) % n;
+  const it = s.items[S.shot], img = $('shotImg'), fr = $('shotFrame'), f = full(it.src), ready = f.complete && f.naturalWidth > 0;
+  if (how === 'jump') how = S.shot > was ? 'next' : 'prev';
+  fr.style.backgroundImage = how === 'open' || !img.getAttribute('src') ? '' : `url("${img.currentSrc || img.src}")`;   // the old picture stays underneath while the new one fades in
+  img.dataset.want = it.src; img.style.backgroundImage = `url("${thumbOf(it.src)}")`; img.src = ready ? it.src : thumbOf(it.src);
+  if (!ready) f.decode().catch(() => {}).then(() => { if (img.dataset.want === it.src && f.naturalWidth) img.src = it.src; });   // sharpen once the full size is in
+  img.alt = `${s.name}: ${it.t}`; img.classList.remove('in', 'fwd', 'back', 'fade'); void img.offsetWidth; img.classList.add('in', how === 'next' ? 'fwd' : how === 'prev' ? 'back' : 'fade');
+  $('shotUrl').textContent = `${s.name} · ${it.t}`; $('shotN').textContent = `${S.shot + 1} / ${n}`;
+  const tabs = $('shotTabs'), focused = tabs.contains(document.activeElement);
+  tabs.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  tabs.innerHTML = s.items.map((x, k) => `<div class="st${k === S.shot ? ' on' : ''}" data-k="${k}" role="button" tabindex="0" aria-pressed="${k === S.shot}"><b>${String(k + 1).padStart(2, '0')} · ${x.t}</b><span>${x.c}</span></div>`).join('');
+  if (focused) tabs.querySelector('.st.on').focus({ preventScroll: true });
+  if ($('lightbox').classList.contains('on')) syncLightbox();
 }
-$('shotTabs').addEventListener('click', (e) => { const t = e.target.closest('.st'); if (t && S.opened >= 0) setShot(RINGS[S.opened].id, +t.dataset.k); });
-$('shotImg').addEventListener('click', () => { $('lbImg').src = $('shotImg').src; $('lightbox').classList.add('on'); });
-$('lightbox').addEventListener('click', () => $('lightbox').classList.remove('on'));
+function syncLightbox() {
+  const s = S.opened >= 0 && SHOTS[RINGS[S.opened].id]; if (!s) return; const it = s.items[S.shot];
+  $('lbImg').src = it.src; $('lbImg').alt = `${s.name}: ${it.t}, enlarged`; $('lbCap').textContent = `${s.name} · ${it.t}`; $('lbN').textContent = `${S.shot + 1} / ${s.items.length}`;
+}
+function lightbox(on) { if (on && S.mode !== 'open') return; $('lightbox').classList.toggle('on', on); document.body.classList.toggle('lb', on); if (on) syncLightbox(); }
+function manual() { $('shot').classList.remove('auto'); }   // the visitor took over: no slideshow until the next project
+function step(d) { if (S.mode !== 'open' || !SHOTS[RINGS[S.opened].id]) return; manual(); setShot(RINGS[S.opened].id, S.shot + d, d > 0 ? 'next' : 'prev'); }
+$('shotTabs').addEventListener('click', (e) => { const t = e.target.closest('.st'); if (t && S.opened >= 0) { manual(); setShot(RINGS[S.opened].id, +t.dataset.k); } });
+$('shotTabs').addEventListener('animationend', (e) => { if (e.animationName === 'fill' && S.mode === 'open' && $('shot').classList.contains('auto')) setShot(RINGS[S.opened].id, S.shot + 1, 'next'); });
+document.querySelectorAll('.arr').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(b.classList.contains('next') ? 1 : -1); }));
+function swipe(el) { let s0 = null;
+  el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') s0 = { x: e.clientX, y: e.clientY }; });
+  el.addEventListener('pointerup', (e) => { if (!s0) return; const dx = e.clientX - s0.x, dy = e.clientY - s0.y; s0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 1.4 * Math.abs(dy)) { el.dataset.swiped = String(Date.now()); step(dx < 0 ? 1 : -1); } });
+  el.addEventListener('pointercancel', () => { s0 = null; }); }
+const swiped = (el) => Date.now() - (+el.dataset.swiped || 0) < 450;
+swipe($('shotFrame')); swipe($('lightbox'));
+$('shotImg').addEventListener('click', () => { if (!swiped($('shotFrame'))) lightbox(true); });
+$('lightbox').addEventListener('click', () => { if (!swiped($('lightbox'))) lightbox(false); });
+// Hold the slideshow while the window is scrolled out of view (portrait and phone columns).
+if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => $('shot').classList.toggle('hold', en.intersectionRatio < 0.55), { threshold: [0, 0.55, 1] }).observe($('shotFrame'));
 
 // ------------------------------------------------------------------ opened rings: what a click does
 function updateCards() {
@@ -650,7 +708,7 @@ function panel(id) {
   PANEL = id || null;
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === `panel-${id}`));
   document.querySelectorAll('.links a[data-panel]').forEach((a) => a.classList.toggle('on', a.dataset.panel === id));
-  document.body.classList.toggle('paneled', !!PANEL); $('lightbox').classList.remove('on');
+  document.body.classList.toggle('paneled', !!PANEL); lightbox(false);
   history.replaceState(null, '', PANEL ? `#${PANEL}` : location.pathname + location.search);
 }
 document.querySelectorAll('[data-panel]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); panel(PANEL === a.dataset.panel ? null : a.dataset.panel); }));
@@ -659,18 +717,24 @@ $('scrim').addEventListener('click', () => panel(null));
 document.querySelectorAll('[data-nav]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); panel(null); if (S.mode === 'open' || S.mode === 'opening') close(); }));
 if (location.hash === '#research' || location.hash === '#contact') panel(location.hash.slice(1));
 document.querySelectorAll('.chapters li, .pt').forEach((el) => el.addEventListener('click', () => go(RINGS.findIndex((r) => r.id === el.dataset.ring))));
+document.querySelectorAll('.chapters li').forEach((li) => li.addEventListener('pointerenter', (e) => {
+  const i = RINGS.findIndex((r) => r.id === li.dataset.ring); preload(li.dataset.ring, false);
+  if (e.pointerType === 'mouse' && S.mode === 'home' && i >= 0) { S.pending = -1; S.target = i; } }));
+$('callout').addEventListener('pointerenter', () => preload(RINGS[S.active].id, false));
 
 // ------------------------------------------------------------------ pointer: hover, drag to spin, click to focus / open / play
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), P = { x: 0, y: 0, down: null, hover: -1, hit: null };
+const PX = { x: 0, y: 0, tx: 0, ty: 0 };   // mouse tilt: the rotor leans a little toward the pointer
+document.documentElement.addEventListener('mouseleave', () => { PX.tx = PX.ty = 0; });
 function pick(x, y) { ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObjects(RINGS.map((r) => r.front), false).filter((h) => { const r = RINGS[h.object.userData.ring]; return S.mode === 'home' || h.object.userData.ring === S.opened; });
   if (!hits.length) return null; const h = hits[0], i = h.object.userData.ring, r = RINGS[i];
   const cx = fract(h.uv.x + r.tex.offset.x) * TW * NT, k = Math.floor(cx / TW); return { i, k, x: cx - k * TW - GAP / 2, y: (1 - h.uv.y) * TH }; }
 const glEl = $('gl');
 addEventListener('pointermove', (e) => {
-  P.x = e.clientX; P.y = e.clientY;
+  P.x = e.clientX; P.y = e.clientY; if (e.pointerType === 'mouse' && !CALM) { PX.tx = e.clientX / innerWidth - 0.5; PX.ty = e.clientY / innerHeight - 0.5; }
   if (P.down && S.mode === 'home') { const dx = e.clientX - P.down.x, dy = e.clientY - P.down.y;
-    if (!P.down.axis && Math.hypot(dx, dy) > 6) { P.down.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x'; P.down.dragging = true; }
+    if (!P.down.axis && Math.hypot(dx, dy) > 6) { P.down.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x'; P.down.dragging = true; document.body.classList.add('used'); }
     if (P.down.axis === 'x' && P.down.ring >= 0) { const r = RINGS[P.down.ring], d = (e.clientX - P.down.lx) * 0.00055; r.tex.offset.x -= d; r.drag = -d / 0.016; }
     if (P.down.axis === 'y') { const visH = visibleWidth() / camera.aspect; S.pending = -1; S.target = clamp(S.target - (e.clientY - P.down.ly) * visH / (GY * innerHeight), 0, RINGS.length - 1); S.lastWheel = performance.now(); }
     P.down.lx = e.clientX; P.down.ly = e.clientY; }
@@ -689,16 +753,19 @@ addEventListener('pointerup', (e) => {
   if (S.mode === 'home') { if (h) go(h.i); return; }
   if (S.mode === 'open' && h) clickTile(RINGS[h.i].id, h.k, h.x, h.y, e.clientX, e.clientY);
 });
-addEventListener('wheel', (e) => { if (PANEL || (e.target.closest && e.target.closest('.panel, body.portrait .open-ui'))) return; e.preventDefault(); if (S.mode !== 'home') return;
+addEventListener('wheel', (e) => { if (PANEL || (e.target.closest && e.target.closest('.panel, body.portrait .open-ui'))) return; e.preventDefault(); if (S.mode !== 'home') return; document.body.classList.add('used');
   S.pending = -1; S.target = clamp(S.target + e.deltaY * 0.0024, 0, RINGS.length - 1); S.spinV += e.deltaY * 0.00003; S.lastWheel = performance.now(); }, { passive: false });
 addEventListener('keydown', (e) => {
+  const rb = e.target.closest && e.target.closest('[role=button]');
+  if (rb && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); rb.click(); return; }   // spans and list items that act as buttons
   if (PANEL) { if (e.key === 'Escape') panel(null); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('a, button')) return;   // links and buttons keep their own Enter
   const up = e.key === 'ArrowUp', down = e.key === 'ArrowDown', side = e.key === 'ArrowLeft' || e.key === 'ArrowRight';
-  if (e.key === 'Escape') { if ($('lightbox').classList.contains('on')) $('lightbox').classList.remove('on'); else close(); }
-  else if (S.mode === 'home' && (up || down)) { S.pending = -1; S.target = clamp(Math.round(S.target) + (down ? 1 : -1), 0, RINGS.length - 1); e.preventDefault(); }
+  if (e.key === 'Escape') { if ($('lightbox').classList.contains('on')) lightbox(false); else close(); }
+  else if (S.mode === 'home' && (up || down)) { document.body.classList.add('used'); S.pending = -1; S.target = clamp(Math.round(S.target) + (down ? 1 : -1), 0, RINGS.length - 1); e.preventDefault(); }
   else if (S.mode === 'home' && e.key === 'Enter') open();
   else if (S.mode === 'open' && (up || down)) { go(S.opened + (down ? 1 : -1)); e.preventDefault(); }
-  else if (S.mode === 'open' && side && SHOTS[RINGS[S.opened].id]) { setShot(RINGS[S.opened].id, S.shot + (e.key === 'ArrowRight' ? 1 : -1)); e.preventDefault(); }
+  else if (S.mode === 'open' && side && SHOTS[RINGS[S.opened].id]) { step(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault(); }
 });
 
 // ------------------------------------------------------------------ layout + loop
@@ -707,13 +774,13 @@ const TILE_K = 0.4067, PHONE_TY = +(Q.get('pty') || 0.13);
 function layout() {
   const W = innerWidth, Hh = innerHeight, por = W < Hh * 1.05, phone = document.body.classList.contains('phone');
   const tk = TILE_K * Math.tan((5 * Math.PI) / 360) / Math.tan((camera.fov * Math.PI) / 360);   // TILE_K was measured at fov 5
-  if (por) { const sc = Math.min(phone ? 3.2 : OPEN_S, (W - (phone ? 32 : 48)) / (tk * Hh)); return { por, phone, s: sc, cx: 0.5, ty: S.lay && S.lay.por ? S.lay.ty : 1.2, top: phone ? 120 : 124 }; }
+  if (por) { const sc = Math.min(3.2, (W - (phone ? 32 : 48)) / (tk * Hh)); return { por, phone, s: sc, cx: 0.5, ty: S.lay && S.lay.por ? S.lay.ty : 1.2, top: phone ? 120 : 124 }; }
   const l = 560, r = W - 48, sc = Math.min(OPEN_S, (r - l) / (TILE_K * Hh)); return { por, s: sc, cx: (l + r) / 2 / W, ty: 0.55 };
 }
 function frame() {
   const phone = innerWidth < 640 && innerWidth < innerHeight; document.body.classList.toggle('phone', phone);
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = phone ? Math.max(5, (2 * Math.atan(9.6 / (200 * camera.aspect)) * 180) / Math.PI) : 5;   // on a phone, widen the view so the whole rotor fits
+  camera.fov = innerWidth < innerHeight * 1.05 ? Math.max(5, (2 * Math.atan(9.6 / (200 * camera.aspect)) * 180) / Math.PI) : 5;   // portrait (phones, tablets): widen the view so the whole rotor fits
   camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
   S.lay = layout(); document.body.classList.toggle('portrait', S.lay.por);
 }
@@ -723,12 +790,12 @@ function place() {
   const homeTy = 1.25 - 2.15 * clamp(1 - S.focus, 0, 1) + (L.por ? (L.phone ? PHONE_TY : 0.17) * visH : 0), homeCx = L.por ? 0.5 : 0.66;
   const tx = -(lerp(homeCx, L.cx, k) - 0.5) * visibleWidth(), ty = lerp(homeTy, L.ty, k);
   camera.position.set(tx, ty, 100); camera.lookAt(tx, ty, 0); camera.updateMatrixWorld();
-  main.rotation.x = lerp(-0.4, -0.1, k); stack.position.y = S.focus * GY; scene.updateMatrixWorld(true);
+  main.rotation.x = lerp(-0.4, -0.1, k) + PX.y * 0.07 * (1 - k); main.rotation.z = -PX.x * 0.05 * (1 - k); stack.position.y = S.focus * GY - (1 - EI) * 1.4; scene.updateMatrixWorld(true);
   if (L.por && S.mode === 'open' && S.opened >= 0) { const [u] = tileUV(S.opened, 0, (TW - GAP) / 2, 0), [, y] = toScreen(ringPoint(S.opened, u, 1)), err = y - L.top;
     if (Math.abs(err) > 0.5 && Math.abs(err) < innerHeight) { L.ty -= err * (visH / innerHeight) * 0.9; } }
 }
 function anchors() {
-  const i = S.mode === 'home' ? S.active : S.opened, snapped = Math.abs(S.focus - S.active) < 0.06 && S.mode === 'home';
+  const i = S.mode === 'home' ? S.active : S.opened, snapped = Math.abs(S.focus - S.active) < 0.06 && S.mode === 'home' && EI > 0.85;
   $('callout').classList.toggle('show', snapped);
   if (snapped) { const [x, y] = toScreen(ringPoint(i, 0.5 - 0.085, -0.02)); $('callout').style.left = `${x}px`; $('callout').style.top = `${y}px`; }
   if (S.mode === 'home' || S.opened < 0) return;
@@ -739,9 +806,13 @@ function anchors() {
     for (const [id, d] of [['ring1', 64], ['ring2', 96]]) { const el = $(id); el.style.left = `${sx}px`; el.style.top = `${sy}px`; el.style.width = el.style.height = `${d}px`; }
     const c = $('coach'); c.style.left = `${sx}px`; c.style.top = `${sy + 58}px`; }
 }
+let INTRO = CALM || STATE === 'open' ? 1 : 0, EI = INTRO;   // first-load rise: the rotor fades up from below while it spins in
 const clock = new THREE.Clock();
 function tick() {
   const dt = Math.min(0.05, clock.getDelta()), now = performance.now();
+  if (UPLOAD.length) { const r = RINGS[UPLOAD.shift()]; renderer.initTexture(r.tex); r.grp.visible = true; }
+  if (INTRO < 1) { INTRO = Math.min(1, INTRO + dt / 1.7); EI = 1 - Math.pow(1 - INTRO, 3); }
+  PX.x += (PX.tx - PX.x) * (1 - Math.exp(-dt * 3)); PX.y += (PX.ty - PX.y) * (1 - Math.exp(-dt * 3));
   // scroll: ease toward the target, then settle on the nearest ring
   if (S.mode === 'home' && now - S.lastWheel > 180 && !P.down) S.target = Math.round(S.target);
   if (S.mode !== 'home' && S.opened >= 0) S.target = S.opened;
@@ -760,16 +831,16 @@ function tick() {
     const isOpen = i === S.opened, kk = isOpen ? S.k : 0;
     if (isOpen && Math.abs(r.t - OPEN_T * kk) > 1e-4) { r.t = OPEN_T * kk; bend(r.geo, r.t); }
     r.grp.scale.setScalar(lerp(1, S.lay.s, kk)); r.grp.position.z = lerp(0, 6, kk);
-    if (!STILL && S.mode === 'home') r.tex.offset.x += dt * (r.spin * (i === S.active ? 0.35 : 1) + S.spinV * (i % 2 ? -1 : 1)) + (P.down && P.down.dragging ? 0 : r.drag * dt);
+    if (!CALM && S.mode === 'home') r.tex.offset.x += dt * (r.spin * (i === S.active ? 0.35 : 1) + S.spinV * (i % 2 ? -1 : 1) + (1 - EI) * 0.3 * (i % 2 ? -1 : 1)) + (P.down && P.down.dragging ? 0 : r.drag * dt);
     r.drag *= Math.exp(-dt * 3);
     r.hover += ((P.hover === i && S.mode === 'home' ? 1 : 0) - r.hover) * (1 - Math.exp(-dt * 10));
     const homeDim = 1 - 0.54 * clamp(Math.abs(i - S.focus), 0, 1) + 0.16 * r.hover;
     const dim = isOpen ? 1 : lerp(homeDim, 0.12, S.k), op = isOpen ? (shotRing && S.mode !== 'closing' ? 1 - clamp((S.k - 0.75) / 0.25, 0, 1) : 1) : lerp(1, shotRing ? 0.1 : 0.22, S.k);
-    r.front.material.color.setScalar(Math.min(1, dim)); r.front.material.opacity = op; r.back.material.opacity = op;
+    r.front.material.color.setScalar(Math.min(1, dim)); r.front.material.opacity = r.back.material.opacity = op * EI;
   });
-  ribbons.forEach((rb, i) => { if (!STILL) rb.tex.offset.x += dt * 0.012 + S.spinV * 0.5; rb.f.material.opacity = rb.b.material.opacity = lerp(1, 0.04, S.k); });
+  ribbons.forEach((rb, i) => { if (!CALM) rb.tex.offset.x += dt * 0.012 + S.spinV * 0.5; rb.f.material.opacity = rb.b.material.opacity = lerp(1, 0.04, S.k) * EI; });
   place(); anchors(); renderer.render(scene, camera); requestAnimationFrame(tick);
 }
 if (STATE === 'open') open(true);
 place(); tick();
-document.body.dataset.ready = '1';
+LIVE = true; document.body.dataset.ready = '1';
